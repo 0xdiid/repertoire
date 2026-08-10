@@ -353,8 +353,8 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
       : mode === 'done'
         ? 'Opening complete — free play'
         : mode === 'principles'
-          ? `Out of book — opening principles${bookState.lastLabel ? ` (was: ${bookState.lastLabel})` : ''}`
-          : 'Middlegame — free play'
+          ? `Opening principles${bookState.lastLabel ? ` (was: ${bookState.lastLabel.split(' — ')[0]})` : ''}`
+          : 'Free play'
 
   const resultText = gameOver
     ? chess.isCheckmate()
@@ -424,11 +424,11 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
 
         {transpositions.length > 0 && !banner && !gameOver && (
           <div className="banner transpose">
-            ↪ Steer into your book:{' '}
+            ↪{' '}
             {transpositions.slice(0, 3).map((t, i) => (
               <span key={t.san}>
                 {i > 0 && ' / '}
-                <strong>{t.san}</strong> ({t.label})
+                <strong>{t.san}</strong> → {t.label.split(' — ')[0]}
               </span>
             ))}
           </div>
@@ -437,20 +437,19 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
         {banner?.kind === 'deviation' && (
           <div className="banner warn">
             <p>
-              <strong>{banner.played}</strong> leaves your repertoire. Book here:{' '}
-              {banner.expected.map((e, i) => (
+              Your repertoire:{' '}
+              {banner.expected.slice(0, 3).map((e, i) => (
                 <span key={e.san}>
-                  {i > 0 && ' / '}
+                  {i > 0 && ' or '}
                   <strong>{e.san}</strong>
-                  {e.label ? ` (${e.label})` : ''}
                 </span>
               ))}
             </p>
             <div className="row">
               <button className="primary" onClick={undoBannerMove}>
-                Undo — try again
+                Undo
               </button>
-              <button onClick={keepBannerMove}>Keep my move</button>
+              <button onClick={keepBannerMove}>Keep</button>
             </div>
           </div>
         )}
@@ -458,20 +457,20 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
         {banner?.kind === 'inaccuracy' && (
           <div className="banner warn">
             <p>
-              <strong>{banner.played}</strong> loses ground ({(banner.lossCp / 100).toFixed(1)} pawns). Engine prefers{' '}
-              <strong>{banner.best}</strong>.
+              Better here: <strong>{banner.best}</strong>{' '}
+              <span className="muted">(−{(banner.lossCp / 100).toFixed(1)})</span>
             </p>
             <div className="row">
               <button className="primary" onClick={undoBannerMove}>
-                Undo — try again
+                Undo
               </button>
-              <button onClick={keepBannerMove}>Keep my move</button>
+              <button onClick={keepBannerMove}>Keep</button>
             </div>
           </div>
         )}
 
         {celebration && <div className="banner success">🎉 {celebration}</div>}
-        {checking && <div className="banner info">Checking your move against opening principles…</div>}
+        {checking && <div className="banner info">Checking…</div>}
         {resultText && (
           <div className="banner info">
             <p>{resultText}</p>
