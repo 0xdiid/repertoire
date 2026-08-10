@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Chess, type Move } from 'chess.js'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { Chess, type Move, type Square } from 'chess.js'
 import { Chessboard } from 'react-chessboard'
 import { UciEngine, type Analysis } from '../engine/uci'
-import { buildBook, walkBook } from '../book/trie'
+import { buildPositionBook, computeBookState, findTranspositions } from '../book/positions'
 import type { GameConfig } from './Setup'
 import {
   ANALYSIS_DEPTH,
@@ -18,6 +18,14 @@ type Banner =
   | { kind: 'deviation'; played: string; expected: { san: string; label: string | null }[] }
   | { kind: 'inaccuracy'; played: string; best: string; lossCp: number }
 
+const SELECTED_STYLE: CSSProperties = { background: 'rgba(201, 143, 61, 0.55)' }
+const DOT_STYLE: CSSProperties = {
+  background: 'radial-gradient(circle, rgba(20, 15, 10, 0.28) 25%, transparent 27%)',
+}
+const CAPTURE_STYLE: CSSProperties = {
+  background: 'radial-gradient(circle, transparent 58%, rgba(20, 15, 10, 0.28) 60%)',
+}
+
 export function Game({ config, onExit }: { config: GameConfig; onExit: () => void }) {
   const level = ENGINE_LEVELS[config.levelIdx]
   const chessRef = useRef(new Chess())
@@ -25,34 +33,42 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
   const analystRef = useRef<UciEngine | null>(null)
   const gameIdRef = useRef(0)
   const enginePendingRef = useRef<string | null>(null)
+  const analysisCacheRef = useRef<{ fen: string; promise: Promise<Analysis> } | null>(null)
   // Rolled once per game: does the bot stick to prepared lines this game?
   const botInBookRef = useRef(Math.random() * 100 < config.bookAdherencePct)
-  const analysisCacheRef = useRef<{ fen: string; promise: Promise<Analysis> } | null>(null)
 
   const [fen, setFen] = useState(chessRef.current.fen())
   const [history, setHistory] = useState<string[]>([])
-  const [brokenAtPly, setBrokenAtPly] = useState<number | null>(null)
   const [banner, setBanner] = useState<Banner | null>(null)
   const [checking, setChecking] = useState(false)
   const [hint, setHint] = useState<string | null>(null)
   const [selectedSquare, setSelectedSquare] = useState<string | null>(null)
+  const [moveDots, setMoveDots] = useState<Record<string, CSSProperties>>({})
   const [openingDone, setOpeningDone] = useState(false)
   const [celebration, setCelebration] = useState<string | null>(null)
   const celebratedRef = useRef(false)
   const celebrationTimerRef = useRef<number | null>(null)
 
-  const bookRoot = useMemo(() => buildBook(config.openings), [config.openings])
-  const bookState = useMemo(() => walkBook(bookRoot, history, brokenAtPly), [bookRoot, history, brokenAtPly])
+  const book = useMemo(() => buildPositionBook(config.openings), [config.openings])
+  const bookState = useMemo(() => computeBookState(book, history), [book, history])
 
   const chess = chessRef.current
   const gameOver = chess.isGameOver()
   const userTurn = chess.turn() === config.color && !gameOver
   const inOpening = history.length < OPENING_PLY_LIMIT
 
+  // Moves that would steer an out-of-book game into a prepared position.
+  const transpositions = useMemo(() => {
+    if (bookState.inBook || gameOver || !userTurn) return []
+    return findTranspositions(book, fen)
+  }, [book, bookState.inBook, gameOver, userTurn, fen])
+
   const sync = useCallback(() => {
     setFen(chessRef.current.fen())
     setHistory([...chessRef.current.history()])
     setHint(null)
+    setSelectedSquare(null)
+    setMoveDots({})
   }, [])
 
   // Create engines once per mounted game.
@@ -82,19 +98,19 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
     celebrationTimerRef.current = window.setTimeout(() => setCelebration(null), 8000)
   }, [])
 
-  // Completed an entire prepared line.
+  // Completed an entire prepared line (by any move order).
   useEffect(() => {
     if (bookState.completedLabel && !gameOver) {
-      celebrate(`Line complete — you played the whole ${bookState.completedLabel}!`)
+      celebrate(`Line complete — you reached the end of ${bookState.completedLabel}!`)
     }
   }, [bookState.completedLabel, gameOver, celebrate])
 
   // Survived the whole opening phase out of book without the position settling.
   useEffect(() => {
-    if (history.length >= OPENING_PLY_LIMIT && !gameOver && !bookState.node) {
+    if (history.length >= OPENING_PLY_LIMIT && !gameOver && !bookState.inBook) {
       celebrate('You made it through the opening — free play from here!')
     }
-  }, [history.length, gameOver, bookState.node, celebrate])
+  }, [history.length, gameOver, bookState.inBook, celebrate])
 
   const getAnalysis = useCallback((positionFen: string): Promise<Analysis> => {
     const cached = analysisCacheRef.current
@@ -104,33 +120,46 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
     return promise
   }, [])
 
-  // Opponent's move: follow the book (if this game's roll says so and the
-  // position is still in it), otherwise ask the engine.
+  // Opponent's move: follow the book (if this game's roll says so), steer
+  // back into it via a transposition when possible, otherwise ask the engine.
   useEffect(() => {
     if (userTurn || gameOver || banner || checking) return
     const key = `${gameIdRef.current}:${history.length}`
     if (enginePendingRef.current === key) return
     enginePendingRef.current = key
     const id = gameIdRef.current
-    const bookMoves = botInBookRef.current && bookState.node ? [...bookState.node.children.keys()] : []
+    let candidates: string[] = []
+    if (botInBookRef.current) {
+      if (bookState.entry && bookState.entry.moves.size > 0) {
+        candidates = [...bookState.entry.moves.keys()]
+      } else if (!bookState.inBook) {
+        candidates = findTranspositions(book, chessRef.current.fen()).map((t) => t.san)
+      }
+    }
     void (async () => {
-      let san: string
-      if (bookMoves.length > 0) {
-        san = bookMoves[Math.floor(Math.random() * bookMoves.length)]
-        await new Promise((r) => setTimeout(r, 400 + Math.random() * 500))
-      } else {
+      let san: string | null = null
+      if (candidates.length > 0) {
+        // Book keys ignore en passant, so verify legality before trusting one.
+        const legal = new Set(chessRef.current.moves())
+        const playable = candidates.filter((c) => legal.has(c))
+        if (playable.length > 0) {
+          san = playable[Math.floor(Math.random() * playable.length)]
+          await new Promise((r) => setTimeout(r, 400 + Math.random() * 500))
+        }
+      }
+      if (!san) {
         san = (await opponentRef.current!.play(chessRef.current.fen(), level.movetimeMs)).san
       }
       if (id !== gameIdRef.current) return
       chessRef.current.move(san)
       sync()
     })()
-  }, [userTurn, gameOver, banner, checking, history.length, bookState.node, level.movetimeMs, sync])
+  }, [userTurn, gameOver, banner, checking, history.length, bookState, book, level.movetimeMs, sync])
 
   // Pre-analyze out-of-book positions so the check after the user's move is instant.
   useEffect(() => {
-    if (userTurn && !bookState.node && inOpening && !openingDone && !banner) void getAnalysis(fen)
-  }, [userTurn, bookState.node, inOpening, openingDone, banner, fen, getAnalysis])
+    if (userTurn && !bookState.inBook && inOpening && !openingDone && !banner) void getAnalysis(fen)
+  }, [userTurn, bookState.inBook, inOpening, openingDone, banner, fen, getAnalysis])
 
   const runPrinciplesCheck = useCallback(
     async (prevFen: string, move: Move) => {
@@ -177,25 +206,57 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
       } catch {
         return false
       }
-      setSelectedSquare(null)
       sync()
-      if (prevBook.node) {
-        if (!prevBook.node.children.has(move.san)) {
+      const nowInBook = computeBookState(book, chessRef.current.history()).entry !== null
+      if (prevBook.inBook && prevBook.entry) {
+        // A move that lands in a book position (even of a different line) is
+        // never a deviation — that's a transposition, the whole point.
+        if (!prevBook.entry.moves.has(move.san) && !nowInBook) {
           setBanner({
             kind: 'deviation',
             played: move.san,
-            expected: [...prevBook.node.children.entries()].map(([san, node]) => ({
-              san,
-              label: node.labels[0] ?? null,
-            })),
+            expected: [...prevBook.entry.moves.entries()].map(([san, label]) => ({ san, label })),
           })
         }
-      } else if (!openingDone && chessRef.current.history().length <= OPENING_PLY_LIMIT) {
+      } else if (!nowInBook && !openingDone && chessRef.current.history().length <= OPENING_PLY_LIMIT) {
         void runPrinciplesCheck(prevFen, move)
       }
       return true
     },
-    [userTurn, banner, checking, bookState, openingDone, sync, runPrinciplesCheck],
+    [userTurn, banner, checking, bookState, book, openingDone, sync, runPrinciplesCheck],
+  )
+
+  const showDotsFor = useCallback(
+    (square: string) => {
+      const moves = chessRef.current.moves({ square: square as Square, verbose: true })
+      const dots: Record<string, CSSProperties> = {}
+      for (const m of moves) dots[m.to] = m.captured ? CAPTURE_STYLE : DOT_STYLE
+      setMoveDots(dots)
+    },
+    [],
+  )
+
+  const onSquareClick = useCallback(
+    (square: string) => {
+      if (!userTurn || banner || checking) return
+      if (selectedSquare && tryUserMove(selectedSquare, square)) return
+      const piece = chessRef.current.get(square as Square)
+      if (piece && piece.color === config.color && square !== selectedSquare) {
+        setSelectedSquare(square)
+        showDotsFor(square)
+      } else {
+        setSelectedSquare(null)
+        setMoveDots({})
+      }
+    },
+    [userTurn, banner, checking, selectedSquare, tryUserMove, config.color, showDotsFor],
+  )
+
+  const onPieceDragBegin = useCallback(
+    (_piece: string, square: string) => {
+      if (userTurn && !banner && !checking) showDotsFor(square)
+    },
+    [userTurn, banner, checking, showDotsFor],
   )
 
   // Dev-only hook so the game can be driven from the console / e2e scripts.
@@ -215,20 +276,6 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
     }
   }, [tryUserMove])
 
-  const onSquareClick = useCallback(
-    (square: string) => {
-      if (!userTurn || banner || checking) return
-      if (selectedSquare && tryUserMove(selectedSquare, square)) return
-      const piece = chessRef.current.get(square as Parameters<Chess['get']>[0])
-      if (piece && piece.color === config.color) {
-        setSelectedSquare(square === selectedSquare ? null : square)
-      } else {
-        setSelectedSquare(null)
-      }
-    },
-    [userTurn, banner, checking, selectedSquare, tryUserMove, config.color],
-  )
-
   function undoBannerMove() {
     chessRef.current.undo()
     sync()
@@ -236,17 +283,12 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
   }
 
   function keepBannerMove() {
-    if (banner?.kind === 'deviation') {
-      setBrokenAtPly(chessRef.current.history().length - 1)
-    }
     setBanner(null)
   }
 
   function undoLastMoves() {
     chessRef.current.undo()
     chessRef.current.undo()
-    const len = chessRef.current.history().length
-    if (brokenAtPly !== null && brokenAtPly >= len) setBrokenAtPly(null)
     sync()
   }
 
@@ -255,7 +297,6 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
     enginePendingRef.current = null
     analysisCacheRef.current = null
     chessRef.current = new Chess()
-    setBrokenAtPly(null)
     setBanner(null)
     setChecking(false)
     setOpeningDone(false)
@@ -266,9 +307,11 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
   }
 
   async function showHint() {
-    if (bookState.node) {
-      const options = [...bookState.node.children.keys()]
+    if (bookState.inBook && bookState.entry) {
+      const options = [...bookState.entry.moves.keys()]
       setHint(`Repertoire: ${options.join(' or ')}`)
+    } else if (transpositions.length > 0) {
+      setHint(`Transpose with ${transpositions.map((t) => `${t.san} (${t.label})`).join(' or ')}`)
     } else {
       setHint('Thinking…')
       const id = gameIdRef.current
@@ -277,12 +320,10 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
     }
   }
 
-  const mode = bookState.node ? 'book' : openingDone ? 'done' : inOpening ? 'principles' : 'free'
+  const mode = bookState.inBook ? 'book' : openingDone ? 'done' : inOpening ? 'principles' : 'free'
   const modeText =
     mode === 'book'
-      ? bookState.lastLabel
-        ? `In book — ${bookState.lastLabel}`
-        : 'In book'
+      ? `In book${bookState.transposed ? ' (transposed)' : ''}${bookState.lastLabel ? ` — ${bookState.lastLabel}` : ''}`
       : mode === 'done'
         ? 'Opening complete — free play'
         : mode === 'principles'
@@ -311,6 +352,11 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
     return pairs
   }, [history])
 
+  const squareStyles: Record<string, CSSProperties> = {
+    ...moveDots,
+    ...(selectedSquare ? { [selectedSquare]: SELECTED_STYLE } : {}),
+  }
+
   return (
     <div className="game">
       <div className="board-col">
@@ -323,11 +369,22 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
             autoPromoteToQueen
             arePiecesDraggable={userTurn && !banner && !checking}
             onSquareClick={onSquareClick}
-            customSquareStyles={
-              selectedSquare ? { [selectedSquare]: { background: 'rgba(201, 143, 61, 0.55)' } } : {}
-            }
+            onPieceDragBegin={onPieceDragBegin}
+            customSquareStyles={squareStyles}
           />
         </div>
+
+        {transpositions.length > 0 && !banner && !gameOver && (
+          <div className="banner transpose">
+            ↪ Steer into your book:{' '}
+            {transpositions.slice(0, 3).map((t, i) => (
+              <span key={t.san}>
+                {i > 0 && ' / '}
+                <strong>{t.san}</strong> ({t.label})
+              </span>
+            ))}
+          </div>
+        )}
 
         {banner?.kind === 'deviation' && (
           <div className="banner warn">

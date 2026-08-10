@@ -269,6 +269,12 @@ input[type='range'] {
   border: 1px solid var(--info-border);
 }
 
+.banner.transpose {
+  background: #2a2440;
+  border: 1px solid #7a6fb0;
+  color: #c9c0e8;
+}
+
 .banner.success {
   background: #2e3d22;
   border: 1px solid var(--ok);
