@@ -4,7 +4,7 @@
  * if the opponent leaves these lines, the app falls back to "opening
  * principles" (engine-checked play).
  *
- * All lines are validated legal by scripts/validate-openings.ts.
+ * All lines are validated legal by scripts/validate-openings.mjs.
  */
 
 export interface RepertoireLine {
@@ -22,6 +22,7 @@ export interface Opening {
 }
 
 export const OPENINGS: Opening[] = [
+  // ── White ────────────────────────────────────────────────────────────
   {
     id: "scotch",
     name: "Scotch Game",
@@ -87,6 +88,191 @@ export const OPENINGS: Opening[] = [
     ],
   },
   {
+    id: "italian",
+    name: "Italian Game",
+    color: "w",
+    description: "1.e4 e5 2.Nf3 Nc6 3.Bc4 — quiet buildup or sharp gambits.",
+    lines: [
+      {
+        name: "Giuoco Pianissimo",
+        moves:
+          "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O Re1 a6 a4 Ba7 h3 h6 Nbd2",
+      },
+      {
+        name: "Two Knights: 4.Ng5",
+        moves:
+          "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Na5 Bb5+ c6 dxc6 bxc6 Be2 h6 Nf3 e4 Ne5 Bd6 d4 exd3 Nxd3",
+      },
+      {
+        name: "Evans Gambit",
+        moves:
+          "e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bxb4 c3 Ba5 d4 exd4 O-O d6 cxd4 Bb6 Nc3",
+      },
+      {
+        name: "Hungarian (3...Be7)",
+        moves: "e4 e5 Nf3 Nc6 Bc4 Be7 d4 exd4 Nxd4 d6 O-O Nf6 Nc3 O-O",
+      },
+    ],
+  },
+  {
+    id: "ruy-lopez",
+    name: "Ruy Lopez",
+    color: "w",
+    description: "1.e4 e5 2.Nf3 Nc6 3.Bb5 — the classical main event.",
+    lines: [
+      {
+        name: "Closed main line",
+        moves:
+          "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3 O-O h3 Na5 Bc2 c5 d4 Qc7",
+      },
+      {
+        name: "Berlin with 4.d3",
+        moves: "e4 e5 Nf3 Nc6 Bb5 Nf6 d3 Bc5 c3 O-O O-O d6 Nbd2 a6 Ba4 Ba7 h3",
+      },
+      {
+        name: "Exchange Variation",
+        moves:
+          "e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6 O-O f6 d4 exd4 Nxd4 c5 Nb3 Qxd1 Rxd1 Bg4 f3 Be6",
+      },
+    ],
+  },
+  {
+    id: "vienna",
+    name: "Vienna Game",
+    color: "w",
+    description: "1.e4 e5 2.Nc3 — flexible, with a gambit punch vs 2...Nf6.",
+    lines: [
+      {
+        name: "Vienna Gambit (2...Nf6 3.f4 d5)",
+        moves:
+          "e4 e5 Nc3 Nf6 f4 d5 fxe5 Nxe4 Nf3 Be7 d4 O-O Bd3 f5 exf6 Bxf6 O-O Nc6",
+      },
+      {
+        name: "2...Nc6 3.g3",
+        moves: "e4 e5 Nc3 Nc6 g3 Bc5 Bg2 d6 Nge2 Nf6 O-O O-O d3 a6 h3",
+      },
+      {
+        name: "Gambit accepted (3...exf4)",
+        moves: "e4 e5 Nc3 Nf6 f4 exf4 e5 Ng8 Nf3 d6 d4",
+      },
+    ],
+  },
+  {
+    id: "kings-gambit",
+    name: "King's Gambit",
+    color: "w",
+    description: "1.e4 e5 2.f4 — the romantic attack.",
+    lines: [
+      {
+        name: "Kieseritzky (3...g5)",
+        moves: "e4 e5 f4 exf4 Nf3 g5 h4 g4 Ne5 Nf6 d4 d6 Nd3 Nxe4 Bxf4",
+      },
+      {
+        name: "Modern (3...d5)",
+        moves: "e4 e5 f4 exf4 Nf3 d5 exd5 Nf6 Bb5+ c6 dxc6 Nxc6 d4 Bd6 O-O O-O",
+      },
+      {
+        name: "Declined (2...Bc5)",
+        moves: "e4 e5 f4 Bc5 Nf3 d6 c3 Nf6 fxe5 dxe5 d4 exd4 cxd4 Bb4+ Bd2",
+      },
+      {
+        name: "Falkbeer (2...d5)",
+        moves: "e4 e5 f4 d5 exd5 e4 d3 Nf6 dxe4 Nxe4 Nf3 Bc5 Qe2",
+      },
+    ],
+  },
+  {
+    id: "alapin",
+    name: "Alapin (vs Sicilian)",
+    color: "w",
+    description: "1.e4 c5 2.c3 — sidestep Sicilian theory, build a big center.",
+    lines: [
+      {
+        name: "2...Nf6 main line",
+        moves:
+          "e4 c5 c3 Nf6 e5 Nd5 d4 cxd4 Nf3 Nc6 cxd4 d6 Bc4 Nb6 Bb5 dxe5 Nxe5 Bd7 Nxd7 Qxd7 Nc3 e6 O-O",
+      },
+      {
+        name: "2...d5 main line",
+        moves:
+          "e4 c5 c3 d5 exd5 Qxd5 d4 Nf6 Nf3 Bg4 Be2 e6 h3 Bh5 O-O Nc6 Be3 cxd4 cxd4",
+      },
+      {
+        name: "2...e6",
+        moves: "e4 c5 c3 e6 d4 d5 e5 Nc6 Nf3 Bd7 Be2 Nge7 O-O",
+      },
+    ],
+  },
+  {
+    id: "london",
+    name: "London System",
+    color: "w",
+    description: "1.d4 and 2.Bf4 — one solid setup against nearly everything.",
+    lines: [
+      {
+        name: "vs ...d5",
+        moves: "d4 d5 Bf4 Nf6 e3 c5 c3 Nc6 Nd2 e6 Ngf3 Bd6 Bg3 O-O Bd3 b6 Ne5",
+      },
+      {
+        name: "vs King's Indian setup",
+        moves: "d4 Nf6 Bf4 g6 e3 Bg7 h3 O-O Nf3 d6 Be2 c5 c3 Nc6 O-O",
+      },
+      {
+        name: "vs ...e6",
+        moves: "d4 Nf6 Bf4 e6 e3 b6 Nf3 Bb7 Bd3 Be7 O-O O-O h3 c5 c3",
+      },
+    ],
+  },
+  {
+    id: "queens-gambit",
+    name: "Queen's Gambit",
+    color: "w",
+    description: "1.d4 d5 2.c4 — the classical fight for the center.",
+    lines: [
+      {
+        name: "QGD main line",
+        moves:
+          "d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3 h6 Bh4 b6 cxd5 Nxd5 Bxe7 Qxe7 Nxd5 exd5 Rc1",
+      },
+      {
+        name: "QGA main line",
+        moves:
+          "d4 d5 c4 dxc4 Nf3 Nf6 e3 e6 Bxc4 c5 O-O a6 Qe2 b5 Bb3 Bb7 Rd1 Nbd7 Nc3",
+      },
+      {
+        name: "Slav main line",
+        moves: "d4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4 a4 Bf5 e3 e6 Bxc4 Bb4 O-O O-O Qe2",
+      },
+      {
+        name: "Albin Countergambit",
+        moves:
+          "d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 g3 Nge7 Bg2 Ng6 O-O Ngxe5 Nxe5 Nxe5",
+      },
+    ],
+  },
+  {
+    id: "english",
+    name: "English Opening",
+    color: "w",
+    description: "1.c4 — flank control, flexible structures.",
+    lines: [
+      {
+        name: "Reversed Sicilian (1...e5)",
+        moves:
+          "c4 e5 Nc3 Nf6 g3 d5 cxd5 Nxd5 Bg2 Nb6 Nf3 Nc6 O-O Be7 d3 O-O a3",
+      },
+      {
+        name: "Symmetric (1...c5)",
+        moves: "c4 c5 Nc3 Nc6 g3 g6 Bg2 Bg7 Nf3 Nf6 O-O O-O d4 cxd4 Nxd4",
+      },
+      {
+        name: "1...Nf6 with ...e6",
+        moves: "c4 Nf6 Nc3 e6 Nf3 d5 d4 Be7 Bg5 O-O e3",
+      },
+    ],
+  },
+  // ── Black ────────────────────────────────────────────────────────────
+  {
     id: "caro-black",
     name: "Caro-Kann (as Black)",
     color: "b",
@@ -137,6 +323,109 @@ export const OPENINGS: Opening[] = [
       {
         name: "3.Nc3 Nf6 4.e3",
         moves: "d4 d5 c4 c6 Nc3 Nf6 e3 a6 Nf3 b5 b3 Bg4 Be2 e6 O-O Nbd7",
+      },
+    ],
+  },
+  {
+    id: "french-black",
+    name: "French Defense (as Black)",
+    color: "b",
+    description:
+      "1...e6 vs 1.e4 — counterattack the center with ...c5 and ...f6.",
+    lines: [
+      {
+        name: "Advance: pressure d4",
+        moves:
+          "e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Qb6 Be2 cxd4 cxd4 Nh6 Nc3 Nf5 Na4 Qa5+ Bd2 Bb4",
+      },
+      {
+        name: "Exchange",
+        moves:
+          "e4 e6 d4 d5 exd5 exd5 Nf3 Nf6 Bd3 Bd6 O-O O-O Bg5 Bg4 Nbd2 Nbd7 c3 c6",
+      },
+      {
+        name: "Tarrasch: 3.Nd2 c5",
+        moves:
+          "e4 e6 d4 d5 Nd2 c5 exd5 exd5 Ngf3 Nc6 Bb5 Bd6 O-O Nge7 dxc5 Bxc5 Nb3 Bd6",
+      },
+      {
+        name: "Winawer: 3.Nc3 Bb4",
+        moves:
+          "e4 e6 d4 d5 Nc3 Bb4 e5 c5 a3 Bxc3+ bxc3 Ne7 Qg4 O-O Bd3 Nbc6 Qh5 Ng6",
+      },
+    ],
+  },
+  {
+    id: "accel-dragon",
+    name: "Accelerated Dragon (as Black)",
+    color: "b",
+    description:
+      "1...c5 with quick ...g6 vs 1.e4 — Sicilian without heavy theory.",
+    lines: [
+      {
+        name: "Open main line",
+        moves:
+          "e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 Nc3 Bg7 Be3 Nf6 Bc4 O-O Bb3 d6 f3 Bd7 Qd2 Rc8",
+      },
+      {
+        name: "Maroczy Bind",
+        moves:
+          "e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 c4 Nf6 Nc3 d6 Be2 Nxd4 Qxd4 Bg7 Be3 O-O Qd2 Be6",
+      },
+      {
+        name: "Closed Sicilian (2.Nc3)",
+        moves: "e4 c5 Nc3 Nc6 g3 g6 Bg2 Bg7 d3 d6 f4 e6 Nf3 Nge7 O-O O-O",
+      },
+      {
+        name: "vs Alapin (2.c3)",
+        moves:
+          "e4 c5 c3 Nf6 e5 Nd5 d4 cxd4 Nf3 Nc6 cxd4 d6 Bc4 Nb6 Bb5 dxe5 Nxe5 Bd7",
+      },
+    ],
+  },
+  {
+    id: "kid-black",
+    name: "King's Indian Defense (as Black)",
+    color: "b",
+    description:
+      "...Nf6, ...g6, ...d6 vs 1.d4 — concede the center, then attack it.",
+    lines: [
+      {
+        name: "Classical main line",
+        moves:
+          "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5 O-O Nc6 d5 Ne7 Ne1 Nd7 Be3 f5",
+      },
+      {
+        name: "Sämisch",
+        moves: "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 f3 O-O Be3 e5 d5 Nh5 Qd2 f5",
+      },
+      {
+        name: "Fianchetto Variation",
+        moves:
+          "d4 Nf6 c4 g6 Nf3 Bg7 g3 O-O Bg2 d6 O-O Nbd7 Nc3 e5 e4 c6 h3 Qb6",
+      },
+    ],
+  },
+  {
+    id: "qgd-black",
+    name: "Queen's Gambit Declined (as Black)",
+    color: "b",
+    description: "1...d5 and 2...e6 vs 1.d4 — the classical fortress.",
+    lines: [
+      {
+        name: "Tartakower main line",
+        moves:
+          "d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3 h6 Bh4 b6 cxd5 Nxd5 Bxe7 Qxe7 Nxd5 exd5 Rc1 Be6",
+      },
+      {
+        name: "Exchange (Carlsbad)",
+        moves:
+          "d4 d5 c4 e6 Nc3 Nf6 cxd5 exd5 Bg5 c6 e3 Be7 Bd3 Nbd7 Qc2 O-O Nf3 Re8 O-O Nf8",
+      },
+      {
+        name: "vs Catalan",
+        moves:
+          "d4 d5 c4 e6 Nf3 Nf6 g3 Be7 Bg2 O-O O-O dxc4 Qc2 a6 Qxc4 b5 Qc2 Bb7",
       },
     ],
   },

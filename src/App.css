@@ -142,6 +142,43 @@ button.primary {
   min-width: 10rem;
 }
 
+.count {
+  color: var(--muted);
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.search-row {
+  margin-bottom: 0.6rem;
+}
+
+.search {
+  flex: 1;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid #3d372f;
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.9rem;
+}
+
+.search:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.coverage-group {
+  margin-bottom: 0.8rem;
+}
+
+.coverage-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  margin-bottom: 0.3rem;
+}
+
 .coverage-bar {
   height: 10px;
   border-radius: 999px;
