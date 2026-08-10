@@ -6,6 +6,8 @@ export interface EvalLine {
   san: string;
   /** Centipawns from the side-to-move's perspective. Mates mapped to ±10000. */
   scoreCp: number;
+  /** Moves to mate (signed, side-to-move perspective), when it's a mate score. */
+  mate?: number;
 }
 
 export interface Analysis {
@@ -103,6 +105,7 @@ export class UciEngine {
             uci: info.uci,
             san: uciToSan(fen, info.uci),
             scoreCp: info.scoreCp,
+            mate: info.mate,
           });
         }
       },
@@ -129,15 +132,21 @@ export class UciEngine {
 
 function parseInfo(
   line: string,
-): { multipv: number; scoreCp: number; uci: string } | null {
+): { multipv: number; scoreCp: number; mate?: number; uci: string } | null {
   if (!line.startsWith("info") || !line.includes(" pv ")) return null;
   const multipv = /multipv (\d+)/.exec(line);
   const score = /score (cp|mate) (-?\d+)/.exec(line);
   const pv = / pv ([a-h][1-8][a-h][1-8][qrbn]?)/.exec(line);
   if (!score || !pv) return null;
   const raw = Number(score[2]);
-  const scoreCp = score[1] === "mate" ? Math.sign(raw) * MATE_SCORE : raw;
-  return { multipv: multipv ? Number(multipv[1]) : 1, scoreCp, uci: pv[1] };
+  const isMate = score[1] === "mate";
+  const scoreCp = isMate ? Math.sign(raw) * MATE_SCORE : raw;
+  return {
+    multipv: multipv ? Number(multipv[1]) : 1,
+    scoreCp,
+    mate: isMate ? raw : undefined,
+    uci: pv[1],
+  };
 }
 
 export function uciToSan(fen: string, uci: string): string {

@@ -33,7 +33,7 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
   const analystRef = useRef<UciEngine | null>(null)
   const gameIdRef = useRef(0)
   const enginePendingRef = useRef<string | null>(null)
-  const analysisCacheRef = useRef<{ fen: string; promise: Promise<Analysis> } | null>(null)
+  const analysisCacheRef = useRef<Map<string, Promise<Analysis>>>(new Map())
   // Rolled once per game: does the bot stick to prepared lines this game?
   const botInBookRef = useRef(Math.random() * 100 < config.bookAdherencePct)
 
@@ -82,7 +82,7 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
     return () => {
       gameIdRef.current++
       enginePendingRef.current = null
-      analysisCacheRef.current = null
+      analysisCacheRef.current.clear()
       opponent.terminate()
       analyst.terminate()
     }
@@ -113,10 +113,12 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
   }, [history.length, gameOver, bookState.inBook, celebrate])
 
   const getAnalysis = useCallback((positionFen: string): Promise<Analysis> => {
-    const cached = analysisCacheRef.current
-    if (cached && cached.fen === positionFen) return cached.promise
+    const cache = analysisCacheRef.current
+    const cached = cache.get(positionFen)
+    if (cached) return cached
     const promise = analystRef.current!.analyze(positionFen, ANALYSIS_DEPTH, 3)
-    analysisCacheRef.current = { fen: positionFen, promise }
+    cache.set(positionFen, promise)
+    if (cache.size > 16) cache.delete(cache.keys().next().value!)
     return promise
   }, [])
 
@@ -160,6 +162,30 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
   useEffect(() => {
     if (userTurn && !bookState.inBook && inOpening && !openingDone && !banner) void getAnalysis(fen)
   }, [userTurn, bookState.inBook, inOpening, openingDone, banner, fen, getAnalysis])
+
+  // Evaluation bar: analyze every position; score stored white-perspective.
+  const [evalScore, setEvalScore] = useState<{ cp: number; mate?: number } | null>(null)
+  useEffect(() => {
+    const c = chessRef.current
+    if (c.isGameOver()) {
+      if (c.isCheckmate()) setEvalScore({ cp: c.turn() === 'w' ? -10000 : 10000, mate: 0 })
+      else setEvalScore({ cp: 0 })
+      return
+    }
+    const id = gameIdRef.current
+    let stale = false
+    void getAnalysis(fen).then((a) => {
+      if (stale || id !== gameIdRef.current) return
+      const whiteToMove = fen.split(' ')[1] === 'w'
+      setEvalScore({
+        cp: whiteToMove ? a.best.scoreCp : -a.best.scoreCp,
+        mate: a.best.mate === undefined ? undefined : whiteToMove ? a.best.mate : -a.best.mate,
+      })
+    })
+    return () => {
+      stale = true
+    }
+  }, [fen, getAnalysis])
 
   const runPrinciplesCheck = useCallback(
     async (prevFen: string, move: Move) => {
@@ -295,7 +321,7 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
   function newGame() {
     gameIdRef.current++
     enginePendingRef.current = null
-    analysisCacheRef.current = null
+    analysisCacheRef.current.clear()
     chessRef.current = new Chess()
     setBanner(null)
     setChecking(false)
@@ -357,21 +383,43 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
     ...(selectedSquare ? { [selectedSquare]: SELECTED_STYLE } : {}),
   }
 
+  // Lichess-style win% curve; 50% while the first analysis is pending.
+  const whitePct =
+    evalScore === null ? 50 : 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * Math.max(-3000, Math.min(3000, evalScore.cp)))) - 1)
+  const evalLabel =
+    evalScore === null
+      ? '…'
+      : evalScore.mate !== undefined
+        ? evalScore.mate === 0
+          ? '#'
+          : `M${Math.abs(evalScore.mate)}`
+        : (evalScore.cp >= 0 ? '+' : '') + (evalScore.cp / 100).toFixed(1)
+
   return (
     <div className="game">
       <div className="board-col">
         <div className={`mode-chip mode-${mode}`}>{modeText}</div>
-        <div className="board-wrap">
-          <Chessboard
-            position={fen}
-            onPieceDrop={tryUserMove}
-            boardOrientation={config.color === 'w' ? 'white' : 'black'}
-            autoPromoteToQueen
-            arePiecesDraggable={userTurn && !banner && !checking}
-            onSquareClick={onSquareClick}
-            onPieceDragBegin={onPieceDragBegin}
-            customSquareStyles={squareStyles}
-          />
+        <div className="board-row">
+          <div
+            className="eval-bar"
+            style={{ flexDirection: config.color === 'w' ? 'column' : 'column-reverse' }}
+            title={`Eval: ${evalLabel}`}
+          >
+            <div className="eval-black" style={{ height: `${100 - whitePct}%` }} />
+            <span className={`eval-label ${whitePct >= 50 ? 'on-white' : 'on-black'}`}>{evalLabel}</span>
+          </div>
+          <div className="board-wrap">
+            <Chessboard
+              position={fen}
+              onPieceDrop={tryUserMove}
+              boardOrientation={config.color === 'w' ? 'white' : 'black'}
+              autoPromoteToQueen
+              arePiecesDraggable={userTurn && !banner && !checking}
+              onSquareClick={onSquareClick}
+              onPieceDragBegin={onPieceDragBegin}
+              customSquareStyles={squareStyles}
+            />
+          </div>
         </div>
 
         {transpositions.length > 0 && !banner && !gameOver && (
