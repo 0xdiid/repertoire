@@ -46,6 +46,11 @@ export interface BookState {
   lastLabel: string | null;
   /** Ply index (0-based) of the first move that left the book, or null. */
   leftBookAtPly: number | null;
+  /**
+   * Set only when the game history ends exactly at the end of a prepared
+   * line — i.e. the full line was just completed on the last move played.
+   */
+  completedLabel: string | null;
 }
 
 /**
@@ -76,10 +81,12 @@ export function walkBook(
     }
     if (leftBookAtPly === null) leftBookAtPly = i;
   }
+  let completedLabel: string | null = null;
   if (node && node.children.size === 0) {
-    // End of prepared theory — treat as gracefully out of book.
+    // End of prepared theory — the whole line was played out.
+    completedLabel = node.labels[0] ?? null;
     node = null;
     leftBookAtPly = leftBookAtPly ?? sanHistory.length;
   }
-  return { node, lastLabel, leftBookAtPly };
+  return { node, lastLabel, leftBookAtPly, completedLabel };
 }

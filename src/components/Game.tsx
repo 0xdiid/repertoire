@@ -4,7 +4,15 @@ import { Chessboard } from 'react-chessboard'
 import { UciEngine, type Analysis } from '../engine/uci'
 import { buildBook, walkBook } from '../book/trie'
 import type { GameConfig } from './Setup'
-import { ANALYSIS_DEPTH, ENGINE_LEVELS, INACCURACY_THRESHOLD_CP, OPENING_PLY_LIMIT } from '../config'
+import {
+  ANALYSIS_DEPTH,
+  ENGINE_LEVELS,
+  INACCURACY_THRESHOLD_CP,
+  OPENING_PLY_LIMIT,
+  QUIET_MIN_PLIES,
+  QUIET_SPREAD_CP,
+} from '../config'
+import { fireConfetti } from '../confetti'
 
 type Banner =
   | { kind: 'deviation'; played: string; expected: { san: string; label: string | null }[] }
@@ -26,6 +34,10 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
   const [checking, setChecking] = useState(false)
   const [hint, setHint] = useState<string | null>(null)
   const [selectedSquare, setSelectedSquare] = useState<string | null>(null)
+  const [openingDone, setOpeningDone] = useState(false)
+  const [celebration, setCelebration] = useState<string | null>(null)
+  const celebratedRef = useRef(false)
+  const celebrationTimerRef = useRef<number | null>(null)
 
   const bookRoot = useMemo(() => buildBook(config.openings), [config.openings])
   const bookState = useMemo(() => walkBook(bookRoot, history, brokenAtPly), [bookRoot, history, brokenAtPly])
@@ -58,6 +70,30 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
     }
   }, [level.skill])
 
+  const celebrate = useCallback((message: string) => {
+    if (celebratedRef.current) return
+    celebratedRef.current = true
+    setOpeningDone(true)
+    setCelebration(message)
+    fireConfetti()
+    if (celebrationTimerRef.current) window.clearTimeout(celebrationTimerRef.current)
+    celebrationTimerRef.current = window.setTimeout(() => setCelebration(null), 8000)
+  }, [])
+
+  // Completed an entire prepared line.
+  useEffect(() => {
+    if (bookState.completedLabel && !gameOver) {
+      celebrate(`Line complete — you played the whole ${bookState.completedLabel}!`)
+    }
+  }, [bookState.completedLabel, gameOver, celebrate])
+
+  // Survived the whole opening phase out of book without the position settling.
+  useEffect(() => {
+    if (history.length >= OPENING_PLY_LIMIT && !gameOver && !bookState.node) {
+      celebrate('You made it through the opening — free play from here!')
+    }
+  }, [history.length, gameOver, bookState.node, celebrate])
+
   const getAnalysis = useCallback((positionFen: string): Promise<Analysis> => {
     const cached = analysisCacheRef.current
     if (cached && cached.fen === positionFen) return cached.promise
@@ -83,8 +119,8 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
 
   // Pre-analyze out-of-book positions so the check after the user's move is instant.
   useEffect(() => {
-    if (userTurn && !bookState.node && inOpening && !banner) void getAnalysis(fen)
-  }, [userTurn, bookState.node, inOpening, banner, fen, getAnalysis])
+    if (userTurn && !bookState.node && inOpening && !openingDone && !banner) void getAnalysis(fen)
+  }, [userTurn, bookState.node, inOpening, openingDone, banner, fen, getAnalysis])
 
   const runPrinciplesCheck = useCallback(
     async (prevFen: string, move: Move) => {
@@ -104,12 +140,20 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
         if (id !== gameIdRef.current) return
         if (lossCp >= INACCURACY_THRESHOLD_CP && analysis.best.san !== move.san) {
           setBanner({ kind: 'inaccuracy', played: move.san, best: analysis.best.san, lossCp })
+        } else {
+          // Move passed. If the engine's top moves are all roughly equal, the
+          // position has settled and the opening is behind us.
+          const lines = analysis.lines
+          const spread = lines.length >= 3 ? lines[0].scoreCp - lines[lines.length - 1].scoreCp : Infinity
+          if (chessRef.current.history().length >= QUIET_MIN_PLIES && spread <= QUIET_SPREAD_CP) {
+            celebrate('The position has settled — every reasonable move is fine now. Opening survived!')
+          }
         }
       } finally {
         if (id === gameIdRef.current) setChecking(false)
       }
     },
-    [getAnalysis],
+    [getAnalysis, celebrate],
   )
 
   const tryUserMove = useCallback(
@@ -136,13 +180,30 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
             })),
           })
         }
-      } else if (chessRef.current.history().length <= OPENING_PLY_LIMIT) {
+      } else if (!openingDone && chessRef.current.history().length <= OPENING_PLY_LIMIT) {
         void runPrinciplesCheck(prevFen, move)
       }
       return true
     },
-    [userTurn, banner, checking, bookState, sync, runPrinciplesCheck],
+    [userTurn, banner, checking, bookState, openingDone, sync, runPrinciplesCheck],
   )
+
+  // Dev-only hook so the game can be driven from the console / e2e scripts.
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    const w = window as unknown as Record<string, unknown>
+    w.__game = {
+      san: (san: string) => {
+        const m = chessRef.current.moves({ verbose: true }).find((x) => x.san === san)
+        return m ? tryUserMove(m.from, m.to) : false
+      },
+      fen: () => chessRef.current.fen(),
+      history: () => chessRef.current.history(),
+    }
+    return () => {
+      delete w.__game
+    }
+  }, [tryUserMove])
 
   const onSquareClick = useCallback(
     (square: string) => {
@@ -171,7 +232,7 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
     setBanner(null)
   }
 
-  function takeback() {
+  function undoLastMoves() {
     chessRef.current.undo()
     chessRef.current.undo()
     const len = chessRef.current.history().length
@@ -187,6 +248,9 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
     setBrokenAtPly(null)
     setBanner(null)
     setChecking(false)
+    setOpeningDone(false)
+    setCelebration(null)
+    celebratedRef.current = false
     sync()
   }
 
@@ -202,15 +266,17 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
     }
   }
 
-  const mode = bookState.node ? 'book' : inOpening ? 'principles' : 'free'
+  const mode = bookState.node ? 'book' : openingDone ? 'done' : inOpening ? 'principles' : 'free'
   const modeText =
     mode === 'book'
       ? bookState.lastLabel
         ? `In book — ${bookState.lastLabel}`
         : 'In book'
-      : mode === 'principles'
-        ? `Out of book — opening principles${bookState.lastLabel ? ` (was: ${bookState.lastLabel})` : ''}`
-        : 'Middlegame — free play'
+      : mode === 'done'
+        ? 'Opening complete — free play'
+        : mode === 'principles'
+          ? `Out of book — opening principles${bookState.lastLabel ? ` (was: ${bookState.lastLabel})` : ''}`
+          : 'Middlegame — free play'
 
   const resultText = gameOver
     ? chess.isCheckmate()
@@ -288,6 +354,7 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
           </div>
         )}
 
+        {celebration && <div className="banner success">🎉 {celebration}</div>}
         {checking && <div className="banner info">Checking your move against opening principles…</div>}
         {resultText && (
           <div className="banner info">
@@ -333,8 +400,8 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
           <button onClick={showHint} disabled={!userTurn || !!banner}>
             Hint
           </button>
-          <button onClick={takeback} disabled={!userTurn || !!banner || checking || history.length < 2}>
-            Take back
+          <button onClick={undoLastMoves} disabled={!userTurn || !!banner || checking || history.length < 2}>
+            Undo
           </button>
           <button onClick={newGame}>New game</button>
           <button onClick={onExit}>Settings</button>

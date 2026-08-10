@@ -8,7 +8,7 @@ A chess opening trainer built around a simple idea: **you don't play one opening
 - **Play a real game.** Whatever your opponent answers — 1...e5, 1...c5, 1...e6 — the trainer follows the matching system from your repertoire and tells you which line you're in.
 - **In book:** if you play a move that leaves your repertoire, you're shown the book move(s) and can undo and try again, or keep your move.
 - **Out of book:** when the opponent leaves your prepared lines, the trainer falls back to *opening principles* — Stockfish checks each of your moves during the opening phase (first 12 moves) and flags anything that loses ~0.7 pawns or more, again with the option to undo.
-- **After the opening:** free play, no nagging.
+- **Celebration:** confetti when you play a prepared line all the way to its end, or when you survive out-of-book long enough that the position settles (the engine's top moves are all within ~0.35 pawns of each other — meaning there's no critical move left to find). After that: free play, no nagging.
 
 ## Running
 

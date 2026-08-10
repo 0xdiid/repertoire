@@ -22,3 +22,12 @@ export const INACCURACY_THRESHOLD_CP = 70;
 
 /** Analysis depth for opening-principles checks. */
 export const ANALYSIS_DEPTH = 12;
+
+/**
+ * When the engine's top moves are all within this many centipawns of each
+ * other, the position is considered "settled" — the opening is over.
+ */
+export const QUIET_SPREAD_CP = 35;
+
+/** Don't declare the opening settled before this many plies. */
+export const QUIET_MIN_PLIES = 10;

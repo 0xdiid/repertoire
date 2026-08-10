@@ -217,6 +217,42 @@ input[type='range'] {
   border: 1px solid var(--info-border);
 }
 
+.banner.success {
+  background: #2e3d22;
+  border: 1px solid var(--ok);
+  color: #cde3ab;
+  font-weight: 600;
+}
+
+.mode-done {
+  background: #2e3d22;
+  color: #b8d68f;
+}
+
+.confetti {
+  position: fixed;
+  top: -16px;
+  width: 9px;
+  height: 15px;
+  z-index: 1000;
+  pointer-events: none;
+  animation: confetti-fall linear forwards;
+}
+
+@keyframes confetti-fall {
+  0% {
+    transform: translateY(0) translateX(0) rotate(0deg);
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(105vh) translateX(var(--drift)) rotate(var(--spin));
+    opacity: 0;
+  }
+}
+
 .panel {
   background: var(--panel);
   border-radius: 10px;
