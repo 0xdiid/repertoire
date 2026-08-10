@@ -4,7 +4,8 @@ A chess opening trainer built around a simple idea: **you don't play one opening
 
 ## How it works
 
-- **Pick a color, a set of openings, and an opponent strength** (Stockfish skill levels from ~800 to maximum).
+- **Pick a color, a set of openings, and an opponent strength** (Stockfish skill levels from ~800 to maximum). The setup screen shows an estimated **coverage** — what share of opponent openings your book answers, and which gaps fall back to principles.
+- **Opponent variety**: a per-game dial for how often the bot sticks to your prepared lines (drilling reps) versus playing whatever it wants (drilling the principles fallback).
 - **Play a real game.** Whatever your opponent answers — 1...e5, 1...c5, 1...e6 — the trainer follows the matching system from your repertoire and tells you which line you're in.
 - **In book:** if you play a move that leaves your repertoire, you're shown the book move(s) and can undo and try again, or keep your move.
 - **Out of book:** when the opponent leaves your prepared lines, the trainer falls back to *opening principles* — Stockfish checks each of your moves during the opening phase (first 12 moves) and flags anything that loses ~0.7 pawns or more, again with the option to undo.
@@ -28,7 +29,7 @@ Repertoire data lives in `src/book/openings.ts`. Each opening is a set of lines 
 }
 ```
 
-Lines include the opponent replies you're covering; sidelines are just additional lines. Validate your edits with:
+Lines include the opponent replies you're covering; sidelines are just additional lines. The philosophy: only add openings you actually want to *learn* — anything you'd rather just play soundly is already handled by the opening-principles fallback. Validate your edits with:
 
 ```sh
 node scripts/validate-openings.mjs

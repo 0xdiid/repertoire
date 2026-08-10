@@ -25,6 +25,8 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
   const analystRef = useRef<UciEngine | null>(null)
   const gameIdRef = useRef(0)
   const enginePendingRef = useRef<string | null>(null)
+  // Rolled once per game: does the bot stick to prepared lines this game?
+  const botInBookRef = useRef(Math.random() * 100 < config.bookAdherencePct)
   const analysisCacheRef = useRef<{ fen: string; promise: Promise<Analysis> } | null>(null)
 
   const [fen, setFen] = useState(chessRef.current.fen())
@@ -102,20 +104,28 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
     return promise
   }, [])
 
-  // Opponent's move.
+  // Opponent's move: follow the book (if this game's roll says so and the
+  // position is still in it), otherwise ask the engine.
   useEffect(() => {
     if (userTurn || gameOver || banner || checking) return
     const key = `${gameIdRef.current}:${history.length}`
     if (enginePendingRef.current === key) return
     enginePendingRef.current = key
     const id = gameIdRef.current
+    const bookMoves = botInBookRef.current && bookState.node ? [...bookState.node.children.keys()] : []
     void (async () => {
-      const { san } = await opponentRef.current!.play(chessRef.current.fen(), level.movetimeMs)
+      let san: string
+      if (bookMoves.length > 0) {
+        san = bookMoves[Math.floor(Math.random() * bookMoves.length)]
+        await new Promise((r) => setTimeout(r, 400 + Math.random() * 500))
+      } else {
+        san = (await opponentRef.current!.play(chessRef.current.fen(), level.movetimeMs)).san
+      }
       if (id !== gameIdRef.current) return
       chessRef.current.move(san)
       sync()
     })()
-  }, [userTurn, gameOver, banner, checking, history.length, level.movetimeMs, sync])
+  }, [userTurn, gameOver, banner, checking, history.length, bookState.node, level.movetimeMs, sync])
 
   // Pre-analyze out-of-book positions so the check after the user's move is instant.
   useEffect(() => {
@@ -251,6 +261,7 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
     setOpeningDone(false)
     setCelebration(null)
     celebratedRef.current = false
+    botInBookRef.current = Math.random() * 100 < config.bookAdherencePct
     sync()
   }
 
