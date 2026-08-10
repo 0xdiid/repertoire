@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { OPENINGS, type Opening } from '../book/openings'
 import { computeCoverage } from '../book/coverage'
 import { ENGINE_LEVELS } from '../config'
@@ -11,14 +11,70 @@ export interface GameConfig {
   bookAdherencePct: number
 }
 
+const STORAGE_KEY = 'repertoire-setup-v1'
+
+interface SavedSetup {
+  color: 'w' | 'b'
+  levelIdx: number
+  adherence: number
+  selectedByColor: { w: string[]; b: string[] }
+}
+
+function allIds(color: 'w' | 'b'): string[] {
+  return OPENINGS.filter((o) => o.color === color).map((o) => o.id)
+}
+
+function loadSetup(): SavedSetup {
+  const fallback: SavedSetup = {
+    color: 'w',
+    levelIdx: 2,
+    adherence: 75,
+    selectedByColor: { w: allIds('w'), b: allIds('b') },
+  }
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (!raw) return fallback
+    const saved = JSON.parse(raw) as Partial<SavedSetup>
+    const valid = new Set(OPENINGS.map((o) => o.id))
+    return {
+      color: saved.color === 'b' ? 'b' : 'w',
+      levelIdx: Math.min(Math.max(saved.levelIdx ?? 2, 0), ENGINE_LEVELS.length - 1),
+      adherence: Math.min(Math.max(saved.adherence ?? 75, 0), 100),
+      selectedByColor: {
+        w: (saved.selectedByColor?.w ?? allIds('w')).filter((id) => valid.has(id)),
+        b: (saved.selectedByColor?.b ?? allIds('b')).filter((id) => valid.has(id)),
+      },
+    }
+  } catch {
+    return fallback
+  }
+}
+
 export function Setup({ onStart }: { onStart: (config: GameConfig) => void }) {
-  const [color, setColor] = useState<'w' | 'b'>('w')
-  const [levelIdx, setLevelIdx] = useState(2)
-  const [adherence, setAdherence] = useState(75)
+  const [initial] = useState(loadSetup)
+  const [color, setColor] = useState<'w' | 'b'>(initial.color)
+  const [levelIdx, setLevelIdx] = useState(initial.levelIdx)
+  const [adherence, setAdherence] = useState(initial.adherence)
   const [query, setQuery] = useState('')
-  const [selected, setSelected] = useState<Set<string>>(
-    () => new Set(OPENINGS.filter((o) => o.color === 'w').map((o) => o.id)),
-  )
+  const [selectedByColor, setSelectedByColor] = useState<{ w: Set<string>; b: Set<string> }>(() => ({
+    w: new Set(initial.selectedByColor.w),
+    b: new Set(initial.selectedByColor.b),
+  }))
+  const selected = selectedByColor[color]
+
+  useEffect(() => {
+    const saved: SavedSetup = {
+      color,
+      levelIdx,
+      adherence,
+      selectedByColor: { w: [...selectedByColor.w], b: [...selectedByColor.b] },
+    }
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(saved))
+    } catch {
+      // Storage unavailable (private mode etc.) — selections just won't stick.
+    }
+  }, [color, levelIdx, adherence, selectedByColor])
 
   const available = useMemo(() => OPENINGS.filter((o) => o.color === color), [color])
   const visible = useMemo(() => {
@@ -37,7 +93,10 @@ export function Setup({ onStart }: { onStart: (config: GameConfig) => void }) {
   function pickColor(c: 'w' | 'b') {
     setColor(c)
     setQuery('')
-    setSelected(new Set(OPENINGS.filter((o) => o.color === c).map((o) => o.id)))
+  }
+
+  function setSelected(update: (prev: Set<string>) => Set<string>) {
+    setSelectedByColor((prev) => ({ ...prev, [color]: update(prev[color]) }))
   }
 
   function toggle(id: string) {
@@ -81,8 +140,8 @@ export function Setup({ onStart }: { onStart: (config: GameConfig) => void }) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          <button onClick={() => setSelected(new Set(available.map((o) => o.id)))}>All</button>
-          <button onClick={() => setSelected(new Set())}>None</button>
+          <button onClick={() => setSelected(() => new Set(available.map((o) => o.id)))}>All</button>
+          <button onClick={() => setSelected(() => new Set<string>())}>None</button>
         </div>
         <div className="opening-grid">
           {visible.map((o) => (
