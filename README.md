@@ -8,6 +8,7 @@ A chess opening trainer built around a simple idea: **you don't play one opening
 - **Opponent variety**: a per-game dial for how often the bot sticks to your prepared lines (drilling reps) versus playing whatever it wants (drilling the principles fallback).
 - **Play a real game.** Whatever your opponent answers — 1...e5, 1...c5, 1...e6 — the trainer follows the matching system from your repertoire and tells you which line you're in.
 - **In book:** if you play a move that leaves your repertoire, you're shown the book move(s) and can undo and try again, or keep your move.
+- **Transpositions are first-class.** The book is keyed by *position*, not move order — reaching a prepared position by any path counts as in book. When you're out of book, the app points out moves that steer into a prepared line ("↪ Steer into your book: c3 (Alapin)"), and the in-book bot uses the same trick to guide games back into your repertoire.
 - **Out of book:** when the opponent leaves your prepared lines, the trainer falls back to *opening principles* — Stockfish checks each of your moves during the opening phase (first 12 moves) and flags anything that loses ~0.7 pawns or more, again with the option to undo.
 - **Celebration:** confetti when you play a prepared line all the way to its end, or when you survive out-of-book long enough that the position settles (the engine's top moves are all within ~0.35 pawns of each other — meaning there's no critical move left to find). After that: free play, no nagging.
 
