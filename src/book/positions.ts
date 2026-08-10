@@ -1,5 +1,6 @@
 import { Chess } from "chess.js";
 import type { Opening } from "./openings";
+import { parseLine } from "./parse";
 
 /**
  * Position-keyed opening book. Keying by position (not move sequence) makes
@@ -8,9 +9,16 @@ import type { Opening } from "./openings";
  * for moves that steer back in.
  */
 
+export interface BookMove {
+  /** Label of a line using this move. */
+  label: string;
+  /** Teaching note for the move, when the data annotates it. */
+  note?: string;
+}
+
 export interface PositionEntry {
-  /** Book continuations from this position: SAN → label of a line using it. */
-  moves: Map<string, string>;
+  /** Book continuations from this position, keyed by SAN. */
+  moves: Map<string, BookMove>;
   /** Line labels passing through this position. */
   labels: string[];
   /** Labels of lines whose final position is exactly here. */
@@ -44,11 +52,16 @@ export function buildPositionBook(openings: Opening[]): PositionBook {
     for (const line of opening.lines) {
       const label = `${opening.name} — ${line.name}`;
       const chess = new Chess();
-      for (const san of line.moves.split(/\s+/)) {
+      for (const parsed of parseLine(line.moves)) {
         const entry = entryAt(book, posKey(chess.fen()));
         if (!entry.labels.includes(label)) entry.labels.push(label);
-        const move = chess.move(san);
-        if (!entry.moves.has(move.san)) entry.moves.set(move.san, label);
+        const move = chess.move(parsed.san);
+        const existing = entry.moves.get(move.san);
+        if (!existing) {
+          entry.moves.set(move.san, { label, note: parsed.note });
+        } else if (!existing.note && parsed.note) {
+          existing.note = parsed.note;
+        }
       }
       const last = entryAt(book, posKey(chess.fen()));
       if (!last.labels.includes(label)) last.labels.push(label);
@@ -69,6 +82,11 @@ export interface BookPosState {
   lastLabel: string | null;
   /** Set when the current position is the final position of a line. */
   completedLabel: string | null;
+  /**
+   * Teaching note for the most recent annotated book move, kept while it is
+   * at most two plies old (so it survives the opponent's reply).
+   */
+  noteMove: { ply: number; san: string; note: string } | null;
 }
 
 export function computeBookState(
@@ -78,15 +96,23 @@ export function computeBookState(
   const chess = new Chess();
   let outSeenBefore = false;
   let lastLabel: string | null = null;
+  let lastAnnotated: { ply: number; san: string; note: string } | null = null;
 
   let entry = book.get(posKey(chess.fen())) ?? null;
-  for (const san of sanHistory) {
+  for (let i = 0; i < sanHistory.length; i++) {
+    const san = sanHistory[i];
     if (!entry) outSeenBefore = true;
     else lastLabel = labelFor(entry) ?? lastLabel;
+    const note = entry?.moves.get(san)?.note;
+    if (note) lastAnnotated = { ply: i, san, note };
     chess.move(san);
     entry = book.get(posKey(chess.fen())) ?? null;
   }
   if (entry) lastLabel = labelFor(entry) ?? lastLabel;
+  const noteMove =
+    lastAnnotated && lastAnnotated.ply >= sanHistory.length - 2
+      ? lastAnnotated
+      : null;
 
   const inBook = entry !== null && entry.moves.size > 0;
   const completedLabel =
@@ -99,6 +125,7 @@ export function computeBookState(
     transposed: inBook && outSeenBefore,
     lastLabel,
     completedLabel,
+    noteMove,
   };
 }
 

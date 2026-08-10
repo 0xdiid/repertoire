@@ -15,7 +15,7 @@ import {
 import { fireConfetti } from '../confetti'
 
 type Banner =
-  | { kind: 'deviation'; played: string; expected: { san: string; label: string | null }[] }
+  | { kind: 'deviation'; played: string; expected: { san: string; label: string | null; note: string | null }[] }
   | { kind: 'inaccuracy'; played: string; best: string; lossCp: number }
 
 const SELECTED_STYLE: CSSProperties = { background: 'rgba(201, 143, 61, 0.55)' }
@@ -241,7 +241,11 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
           setBanner({
             kind: 'deviation',
             played: move.san,
-            expected: [...prevBook.entry.moves.entries()].map(([san, label]) => ({ san, label })),
+            expected: [...prevBook.entry.moves.entries()].map(([san, info]) => ({
+              san,
+              label: info.label,
+              note: info.note ?? null,
+            })),
           })
         }
       } else if (!nowInBook && !openingDone && chessRef.current.history().length <= OPENING_PLY_LIMIT) {
@@ -334,8 +338,9 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
 
   async function showHint() {
     if (bookState.inBook && bookState.entry) {
-      const options = [...bookState.entry.moves.keys()]
-      setHint(`Repertoire: ${options.join(' or ')}`)
+      const entries = [...bookState.entry.moves.entries()]
+      const firstNote = entries[0][1].note
+      setHint(`Repertoire: ${entries.map(([san]) => san).join(' or ')}${firstNote ? ` — ${firstNote}` : ''}`)
     } else if (transpositions.length > 0) {
       setHint(`Transpose with ${transpositions.map((t) => `${t.san} (${t.label})`).join(' or ')}`)
     } else {
@@ -479,6 +484,7 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
                   <strong>{e.san}</strong>
                 </span>
               ))}
+              {banner.expected[0]?.note && <span className="muted"> — {banner.expected[0].note}</span>}
             </p>
             <div className="row">
               <button className="primary" onClick={undoBannerMove}>
@@ -526,6 +532,15 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
             {infoCard.subtitle && <span className="muted">{infoCard.subtitle}</span>}
           </div>
           <p className="opening-ideas">{infoCard.text}</p>
+          {bookState.noteMove && (
+            <p className="move-note">
+              <strong>
+                {Math.floor(bookState.noteMove.ply / 2) + 1}
+                {bookState.noteMove.ply % 2 === 0 ? '.' : '…'} {bookState.noteMove.san}
+              </strong>{' '}
+              — {bookState.noteMove.note}
+            </p>
+          )}
         </div>
 
         <div className="panel moves">

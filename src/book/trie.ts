@@ -1,5 +1,6 @@
 import { Chess } from "chess.js";
 import type { Opening } from "./openings";
+import { parseLine } from "./parse";
 
 export interface BookNode {
   /** SAN move → next node */
@@ -23,7 +24,7 @@ export function buildBook(openings: Opening[]): BookNode {
       const label = `${opening.name} — ${line.name}`;
       const chess = new Chess();
       let node = root;
-      for (const san of line.moves.split(/\s+/)) {
+      for (const { san } of parseLine(line.moves)) {
         const move = chess.move(san);
         if (!move) throw new Error(`Illegal move "${san}" in ${label}`);
         let child = node.children.get(move.san);

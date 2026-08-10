@@ -11,7 +11,8 @@ let failures = 0
 for (const opening of openings) {
   for (const line of opening.lines) {
     const chess = new Chess()
-    for (const san of line.moves.split(/\s+/)) {
+    const stripped = line.moves.replace(/\{[^}]*\}/g, ' ').trim()
+    for (const san of stripped.split(/\s+/)) {
       try {
         chess.move(san)
       } catch (e) {
