@@ -18,6 +18,8 @@ export interface Opening {
   /** The color this repertoire is played as. */
   color: "w" | "b";
   description: string;
+  /** Why this opening: the plan and what you get out of it. */
+  ideas: string;
   lines: RepertoireLine[];
 }
 
@@ -28,6 +30,8 @@ export const OPENINGS: Opening[] = [
     name: "Scotch Game",
     color: "w",
     description: "1.e4 e5 2.Nf3 Nc6 3.d4 — open the center immediately.",
+    ideas:
+      "Open the center on move 3 so you always know your structure. Pieces get natural squares, you develop fast, and Black needs precise theory to equalize.",
     lines: [
       {
         name: "Classical (4...Bc5)",
@@ -60,6 +64,8 @@ export const OPENINGS: Opening[] = [
     name: "Smith-Morra Gambit (vs Sicilian)",
     color: "w",
     description: "1.e4 c5 2.d4 cxd4 3.c3 — gambit a pawn for fast development.",
+    ideas:
+      "A pawn for a big lead in development and open c- and d-files. Your rooks and bishops hit Black's position before it exists — one slow move and the attack crashes through.",
     lines: [
       {
         name: "Main line (accepted)",
@@ -92,6 +98,8 @@ export const OPENINGS: Opening[] = [
     name: "Italian Game",
     color: "w",
     description: "1.e4 e5 2.Nf3 Nc6 3.Bc4 — quiet buildup or sharp gambits.",
+    ideas:
+      "Develop naturally toward f7 and castle early. The quiet c3-d3 buildup squeezes slowly; the gambit lines open the center while Black's king is still home.",
     lines: [
       {
         name: "Giuoco Pianissimo",
@@ -119,6 +127,8 @@ export const OPENINGS: Opening[] = [
     name: "Ruy Lopez",
     color: "w",
     description: "1.e4 e5 2.Nf3 Nc6 3.Bb5 — the classical main event.",
+    ideas:
+      "Pressure e5 through the c6 knight and improve your pieces patiently. Black defends slightly passively for a long time while you choose between kingside attack and queenside space.",
     lines: [
       {
         name: "Closed main line",
@@ -141,6 +151,8 @@ export const OPENINGS: Opening[] = [
     name: "Vienna Game",
     color: "w",
     description: "1.e4 e5 2.Nc3 — flexible, with a gambit punch vs 2...Nf6.",
+    ideas:
+      "A King's Gambit with insurance: delay Nf3 so f4 comes with support. Against natural play you seize the full center and open the f-file for your rook.",
     lines: [
       {
         name: "Vienna Gambit (2...Nf6 3.f4 d5)",
@@ -162,6 +174,8 @@ export const OPENINGS: Opening[] = [
     name: "King's Gambit",
     color: "w",
     description: "1.e4 e5 2.f4 — the romantic attack.",
+    ideas:
+      "Give a pawn to rip open the f-file and take the whole center. Development and initiative outweigh material — and most opponents defend it badly.",
     lines: [
       {
         name: "Kieseritzky (3...g5)",
@@ -186,6 +200,8 @@ export const OPENINGS: Opening[] = [
     name: "Alapin (vs Sicilian)",
     color: "w",
     description: "1.e4 c5 2.c3 — sidestep Sicilian theory, build a big center.",
+    ideas:
+      "Skip mainline Sicilian theory: c3 prepares d4 and a full center. Positions stay structured and easy to play while Black's usual counterplay never starts.",
     lines: [
       {
         name: "2...Nf6 main line",
@@ -208,6 +224,8 @@ export const OPENINGS: Opening[] = [
     name: "London System",
     color: "w",
     description: "1.d4 and 2.Bf4 — one solid setup against nearly everything.",
+    ideas:
+      "One setup against everything: Bf4, e3, c3, Bd3. Low theory, hard to attack, and the dark-square grip (Ne5, h4) gives real winning chances.",
     lines: [
       {
         name: "vs ...d5",
@@ -228,6 +246,8 @@ export const OPENINGS: Opening[] = [
     name: "Queen's Gambit",
     color: "w",
     description: "1.d4 d5 2.c4 — the classical fight for the center.",
+    ideas:
+      "Offer the c-pawn to deflect Black from the center — you nearly always get it back with the better structure, more space, and pressure down the d-file.",
     lines: [
       {
         name: "QGD main line",
@@ -255,6 +275,8 @@ export const OPENINGS: Opening[] = [
     name: "English Opening",
     color: "w",
     description: "1.c4 — flank control, flexible structures.",
+    ideas:
+      "Control d5 from the flank without committing your center pawns. Flexible move orders steer the game into your structures and around your opponent's prep.",
     lines: [
       {
         name: "Reversed Sicilian (1...e5)",
@@ -277,6 +299,8 @@ export const OPENINGS: Opening[] = [
     name: "Caro-Kann (as Black)",
     color: "b",
     description: "1...c6 vs 1.e4 — solid structure, easy plans.",
+    ideas:
+      "The c6+d5 pawn chain challenges e4 without locking in your light-squared bishop. Easy development, few weaknesses, and clear plans in every structure.",
     lines: [
       {
         name: "Advance: 3...Bf5",
@@ -309,6 +333,8 @@ export const OPENINGS: Opening[] = [
     color: "b",
     description:
       "1...d5 and 2...c6 vs 1.d4 — solid, keeps the light bishop active.",
+    ideas:
+      "Defend d5 with c6 so the light-squared bishop stays free. Sound structure, and ...dxc4 with ...Bf5 gives active piece play instead of passive defense.",
     lines: [
       {
         name: "Main line 4.Nc3 dxc4",
@@ -332,6 +358,8 @@ export const OPENINGS: Opening[] = [
     color: "b",
     description:
       "1...e6 vs 1.e4 — counterattack the center with ...c5 and ...f6.",
+    ideas:
+      "Concede space, then hit back with ...c5 and ...f6. White's proud e5 chain becomes the target — your counterplay always aims at d4.",
     lines: [
       {
         name: "Advance: pressure d4",
@@ -361,6 +389,8 @@ export const OPENINGS: Opening[] = [
     color: "b",
     description:
       "1...c5 with quick ...g6 vs 1.e4 — Sicilian without heavy theory.",
+    ideas:
+      "Fianchetto on g7 and aim for ...d5 in one move where possible. Dragon pressure on the long diagonal without the sharpest Yugoslav-attack theory.",
     lines: [
       {
         name: "Open main line",
@@ -389,6 +419,8 @@ export const OPENINGS: Opening[] = [
     color: "b",
     description:
       "...Nf6, ...g6, ...d6 vs 1.d4 — concede the center, then attack it.",
+    ideas:
+      "Invite the big center, then attack it with ...e5 and ...f5. Double-edged play where your kingside pawn storm hits the White king.",
     lines: [
       {
         name: "Classical main line",
@@ -411,6 +443,8 @@ export const OPENINGS: Opening[] = [
     name: "Queen's Gambit Declined (as Black)",
     color: "b",
     description: "1...d5 and 2...e6 vs 1.d4 — the classical fortress.",
+    ideas:
+      "The classical fortress: solid center, fast development, early castling. Hard to crack, and ...c5 or ...dxc4 with ...b5 frees your game at the right moment.",
     lines: [
       {
         name: "Tartakower main line",

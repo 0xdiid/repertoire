@@ -349,12 +349,37 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
   const mode = bookState.inBook ? 'book' : openingDone ? 'done' : inOpening ? 'principles' : 'free'
   const modeText =
     mode === 'book'
-      ? `In book${bookState.transposed ? ' (transposed)' : ''}${bookState.lastLabel ? ` — ${bookState.lastLabel}` : ''}`
+      ? `In book${bookState.transposed ? ' (transposed)' : ''}`
       : mode === 'done'
-        ? 'Opening complete — free play'
+        ? 'Opening complete'
         : mode === 'principles'
-          ? `Opening principles${bookState.lastLabel ? ` (was: ${bookState.lastLabel.split(' — ')[0]})` : ''}`
+          ? 'Opening principles'
           : 'Free play'
+
+  // Opening info card: what you're playing and why.
+  const openingName = bookState.lastLabel?.split(' — ')[0] ?? null
+  const lineName = bookState.lastLabel?.split(' — ')[1] ?? null
+  const currentOpening = openingName ? config.openings.find((o) => o.name === openingName) : undefined
+  const infoCard =
+    mode === 'book' && currentOpening
+      ? {
+          title: currentOpening.name,
+          subtitle: lineName,
+          text: currentOpening.ideas,
+        }
+      : mode === 'book'
+        ? { title: 'In book', subtitle: null, text: 'Several of your openings are still possible from here.' }
+        : mode === 'principles'
+          ? {
+              title: 'Opening principles',
+              subtitle: openingName ? `out of ${openingName} theory` : null,
+              text: 'Fight for the center, develop knights and bishops, castle early, and don’t move the same piece twice. Your moves are checked against the engine until the position settles.',
+            }
+          : {
+              title: mode === 'done' ? 'Opening complete' : 'Free play',
+              subtitle: openingName,
+              text: 'The opening is behind you — the trainer stays quiet from here.',
+            }
 
   const resultText = gameOver
     ? chess.isCheckmate()
@@ -495,6 +520,14 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
       </div>
 
       <div className="side-col">
+        <div className="panel opening-info">
+          <div className="opening-info-head">
+            <span className="opening-info-title">{infoCard.title}</span>
+            {infoCard.subtitle && <span className="muted">{infoCard.subtitle}</span>}
+          </div>
+          <p className="opening-ideas">{infoCard.text}</p>
+        </div>
+
         <div className="panel moves">
           {movePairs.length === 0 && <span className="muted">{userTurn ? 'Your move.' : 'Engine is thinking…'}</span>}
           <table>

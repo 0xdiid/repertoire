@@ -398,6 +398,28 @@ input[type='range'] {
   text-align: right;
 }
 
+.opening-info-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.opening-info-title {
+  font-weight: 700;
+}
+
+.opening-info-head .muted {
+  font-size: 0.82rem;
+}
+
+.opening-ideas {
+  margin: 0.4rem 0 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
 .moves {
   max-height: 320px;
   overflow-y: auto;
