@@ -220,6 +220,34 @@ input[type='range'] {
   }
 }
 
+.player-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.5rem 0;
+}
+
+.avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--panel-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  flex-shrink: 0;
+}
+
+.player-name {
+  font-weight: 600;
+}
+
+.player-bar .mode-chip {
+  margin-left: auto;
+  margin-bottom: 0;
+}
+
 .board-row {
   display: flex;
   gap: 8px;

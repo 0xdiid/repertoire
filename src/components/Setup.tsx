@@ -160,7 +160,9 @@ export function Setup({ onStart }: { onStart: (config: GameConfig) => void }) {
             value={levelIdx}
             onChange={(e) => setLevelIdx(Number(e.target.value))}
           />
-          <span className="level-label">{ENGINE_LEVELS[levelIdx].label}</span>
+          <span className="level-label">
+            {ENGINE_LEVELS[levelIdx].avatar} {ENGINE_LEVELS[levelIdx].name} ({ENGINE_LEVELS[levelIdx].rating})
+          </span>
         </div>
       </section>
 

@@ -398,7 +398,13 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
   return (
     <div className="game">
       <div className="board-col">
-        <div className={`mode-chip mode-${mode}`}>{modeText}</div>
+        <div className="player-bar">
+          <span className="avatar">{level.avatar}</span>
+          <span className="player-name">
+            {level.name} <span className="muted">({level.rating})</span>
+          </span>
+          <div className={`mode-chip mode-${mode}`}>{modeText}</div>
+        </div>
         <div className="board-row">
           <div
             className="eval-bar"
@@ -420,6 +426,10 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
               customSquareStyles={squareStyles}
             />
           </div>
+        </div>
+        <div className="player-bar">
+          <span className="avatar">🧑‍🚀</span>
+          <span className="player-name">You</span>
         </div>
 
         {transpositions.length > 0 && !banner && !gameOver && (
@@ -485,17 +495,6 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
       </div>
 
       <div className="side-col">
-        <div className="panel">
-          <div className="panel-row">
-            <span className="label">Opponent</span>
-            <span>{level.label}</span>
-          </div>
-          <div className="panel-row">
-            <span className="label">Repertoire</span>
-            <span>{config.openings.length > 0 ? config.openings.map((o) => o.name).join(', ') : 'None (principles only)'}</span>
-          </div>
-        </div>
-
         <div className="panel moves">
           {movePairs.length === 0 && <span className="muted">{userTurn ? 'Your move.' : 'Engine is thinking…'}</span>}
           <table>
