@@ -67,6 +67,13 @@ export const ENGINE_LEVELS: EngineLevel[] = [
   },
 ];
 
+/**
+ * In games where the bot follows your book, % chance per bot move that it
+ * leaves the line and plays an engine move instead — so prepared lines
+ * sometimes break mid-way instead of always running to the end.
+ */
+export const BOOK_DEVIATION_PCT = 10;
+
 /** Plies (half-moves) considered "the opening" for principles checking. */
 export const OPENING_PLY_LIMIT = 24;
 

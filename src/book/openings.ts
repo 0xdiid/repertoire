@@ -37,12 +37,12 @@ export const OPENINGS: Opening[] = [
       {
         name: "Classical (4...Bc5)",
         moves:
-          "e4 {stake the center} e5 Nf3 {develop and attack e5} Nc6 d4 {the Scotch: open the center before Black is ready} exd4 Nxd4 Bc5 Be3 {develop while defending the attacked knight} Qf6 c3 {shore up d4 and take b4 from Black’s pieces} Nge7 Bc4 {develop with an eye on f7} Ne5 Be2 {keep the bishop — the e5 knight will be kicked soon} Qg6 O-O {castle — g2 is poisoned: ...Qxe4?? loses to Bd3 tricks} d6 f4 {kick the knight and grab space} Nc4 Bxc4 {remove the attacker of e3 and b2} Qxe4",
+          "e4 {stake the center} e5 Nf3 {develop and attack e5} Nc6 d4 {the Scotch: open the center before Black is ready} exd4 Nxd4 Bc5 Be3 {develop while defending the attacked knight} Qf6 c3 {shore up d4 and take b4 from Black’s pieces} Nge7 Bc4 {develop with an eye on f7} Ne5 Be2 {keep the bishop — the e5 knight will be kicked soon} Qg6 O-O {castle — g2 is poisoned: ...Qxe4?? loses to Bd3 tricks} d6 f4 {kick the knight and grab space} Nc4 Bxc4 {remove the attacker of e3 and b2} Qxe4 Re1 {the trap springs: queen and king share the e-file — the pawn grab loses a piece}",
       },
       {
         name: "Schmidt / Mieses (4...Nf6)",
         moves:
-          "e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 Nxc6 {trade before ...Bc5/...Bb4 gets annoying — and damage the pawns} bxc6 e5 {kick the knight with tempo} Qe7 Qe2 {defend e5 calmly — the pin has no teeth} Nd5 c4 {kick again — the knight must pick a bad square} Ba6 b3 {blunt the a6 bishop for good} g6 f4 {space — the pawn chain rolls} Bg7 Ba3 {develop with tempo on the pinned queen} ",
+          "e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 Nxc6 {trade before ...Bc5/...Bb4 gets annoying — and damage the pawns} bxc6 e5 {kick the knight with tempo} Qe7 Qe2 {defend e5 calmly — the pin has no teeth} Nd5 c4 {kick again — the knight must pick a bad square} Ba6 b3 {blunt the a6 bishop for good} g6 f4 {space — the pawn chain rolls} Bg7 Qf2 {step off the e-file so ...Nxf4 has no tempo — Ba3 comes next}",
       },
       {
         name: "Steinitz (4...Qh4)",
@@ -77,7 +77,7 @@ export const OPENINGS: Opening[] = [
       {
         name: "Accepted, early ...a6",
         moves:
-          "e4 c5 d4 cxd4 c3 dxc3 Nxc3 a6 {slow — exactly what the gambit punishes} Nf3 Nc6 Bc4 d6 O-O Nf6 Qe2 Bg4 Rd1 {pressure d6 — the pin on f3 is a sideshow} e6 Be3",
+          "e4 c5 d4 cxd4 c3 dxc3 Nxc3 a6 {slow — exactly what the gambit punishes} Nf3 Nc6 Bc4 d6 O-O Nf6 h3 {take g4 away before ...Bg4 — same recipe as the main line} e6 Qe2 Be7 Rd1 {x-ray the queen — d6 is already sore}",
       },
       {
         name: "Declined with 3...Nf6",
@@ -117,7 +117,12 @@ export const OPENINGS: Opening[] = [
       {
         name: "Evans Gambit",
         moves:
-          "e4 e5 Nf3 Nc6 Bc4 Bc5 b4 {the Evans: a wing pawn buys the center and two tempi} Bxb4 c3 Ba5 d4 {the point — a full center by force} exd4 O-O {king safe before the storm breaks} d6 cxd4 Bb6 Nc3",
+          "e4 e5 Nf3 Nc6 Bc4 Bc5 b4 {the Evans: a wing pawn buys the center and two tempi} Bxb4 c3 Ba5 d4 {the point — a full center by force} exd4 Qb3 {hit f7 before recapturing — Black must stop and defend} Qf6 O-O Bb6 e5 {space with tempo on the queen} Qg6 cxd4 {the full center, as promised}",
+      },
+      {
+        name: "Two Knights: 5...Nxd5 (Lolli)",
+        moves:
+          "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5 {the natural recapture — and a known mistake} d4 {open every line first — stronger than taking f7 at once} exd4 O-O Be7 Nxf7 {now — with the center open and the rook ready} Kxf7 Qf3+ Ke6 Nc3 {everyone joins the hunt — ...dxc3 loses to Re1+}",
       },
       {
         name: "Hungarian (3...Be7)",
@@ -192,7 +197,7 @@ export const OPENINGS: Opening[] = [
       {
         name: "Modern (3...d5)",
         moves:
-          "e4 e5 f4 exf4 Nf3 d5 exd5 {take — and develop with the initiative} Nf6 Bb5+ {develop with check; c6 weakens Black’s center} c6 dxc6 Nxc6 d4 {center first — f4 falls when you’re ready} Bd6 O-O O-O",
+          "e4 e5 f4 exf4 Nf3 d5 exd5 {take — and develop with the initiative} Nf6 Bb5+ {develop with check; c6 weakens Black’s center} c6 dxc6 Nxc6 Nc3 {develop — the center break can wait} Bd6 Qe2+ {force a block — the e-file is yours} Be6 Nd4 {hit e6 and c6 at once} Qd7 Nxe6 fxe6 d4 {now the center — f4 falls next}",
       },
       {
         name: "Declined (2...Bc5)",
@@ -252,7 +257,20 @@ export const OPENINGS: Opening[] = [
       {
         name: "vs ...e6",
         moves:
-          "d4 Nf6 Bf4 e6 e3 b6 Nf3 Bb7 Bd3 Be7 O-O O-O h3 {luft and a retreat square — the setup is complete} c5 c3",
+          "d4 Nf6 Bf4 e6 e3 b6 Nf3 Bb7 Bd3 Be7 h3 {luft and a retreat square before castling} O-O O-O c5 c3",
+      },
+      {
+        name: "vs 1...e6",
+        moves: "d4 e6 Bf4 Nf6 e3 b6 Nf3 Bb7 Bd3 Be7 h3 O-O O-O c5 c3",
+      },
+      {
+        name: "vs Modern (1...g6)",
+        moves: "d4 g6 Bf4 Bg7 e3 d6 h3 Nf6 Nf3 O-O Be2 c5 c3 Nc6 O-O",
+      },
+      {
+        name: "vs Dutch",
+        moves:
+          "d4 f5 Bf4 {same setup — ...f5 weakens more than it wins} Nf6 e3 e6 Nf3 Be7 Be2 O-O O-O b6 c4 {take the center — the Dutch setup ignores it} Bb7 Nc3",
       },
     ],
   },
@@ -311,6 +329,126 @@ export const OPENINGS: Opening[] = [
       },
     ],
   },
+  {
+    id: "advance-french",
+    name: "Advance (vs French)",
+    color: "w",
+    description: "1.e4 e6 2.d4 d5 3.e5 — grab space, defend d4, squeeze.",
+    ideas:
+      "Take the space Black offers and keep it. The pawn chain points at the kingside, d4 gets overprotected, and Black spends the whole opening proving ...c5 was worth it.",
+    lines: [
+      {
+        name: "Main line (...Qb6)",
+        moves:
+          "e4 e6 d4 d5 e5 {take the space — the chain points at their king} c5 c3 {defend the base} Nc6 Nf3 Qb6 a3 {prepare b4 — push the c5 pawn around} Nh6 b4 {expand with tempo} cxd4 cxd4 Nf5 Bb2 {d4 is safe — now develop around it}",
+      },
+      {
+        name: "5...Bd7 6.Be2",
+        moves:
+          "e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Bd7 Be2 {develop simply — d4 will be held by pieces} Nge7 Na3 {headed to c2: a permanent extra guard for d4} cxd4 cxd4 Nf5 Nc2 {done — the center holds itself now}",
+      },
+      {
+        name: "Early ...cxd4 with ...Bb4+",
+        moves:
+          "e4 e6 d4 d5 e5 c5 c3 cxd4 cxd4 Bb4+ Nc3 {block — the check helps development} Ne7 Nf3 Nbc6 Bd3 {the good bishop aims at the kingside — O-O next}",
+      },
+    ],
+  },
+  {
+    id: "advance-caro",
+    name: "Advance (vs Caro-Kann)",
+    color: "w",
+    description: "1.e4 c6 2.d4 d5 3.e5 — space now, the squeeze later.",
+    ideas:
+      "Grab the center and develop quietly behind it — the Short System. Black's bishop got out, but the space is yours for the whole game and every endgame is comfortable.",
+    lines: [
+      {
+        name: "Short System (3...Bf5)",
+        moves:
+          "e4 c6 d4 d5 e5 {space — and Black's bishop must choose a diagonal now} Bf5 Nf3 e6 Be2 {the Short System: quiet moves, lasting space} Nd7 O-O Ne7 Nbd2 h6 Nb3 g5 a4 {hit the queenside — their g5 storm is slower than it looks}",
+      },
+      {
+        name: "Short System (5...c5)",
+        moves:
+          "e4 c6 d4 d5 e5 Bf5 Nf3 e6 Be2 c5 O-O Nc6 c3 {keep the chain — d4 stays a pawn} cxd4 Nxd4 {recapture with the knight, eyeing the f5 bishop} Nge7 Nxf5 {win the bishop pair} Nxf5 Bd3 {hit the knight — every retreat concedes something}",
+      },
+      {
+        name: "3...c5 gambit try",
+        moves:
+          "e4 c6 d4 d5 e5 c5 dxc5 {take — Black spent two tempi on one pawn} Nc6 Nf3 Bg4 c3 {solid — the extra pawn is real} e6 b4 {hold it — and gain queenside space doing so}",
+      },
+    ],
+  },
+  {
+    id: "scandi",
+    name: "vs Scandinavian",
+    color: "w",
+    description: "1.e4 d5 2.exd5 — make the early queen pay rent.",
+    ideas:
+      "Take the pawn and develop with tempo on the queen. You get the center, faster pieces, and a ready-made plan: Bd2, Qe2, O-O-O, pressure down the d-file.",
+    lines: [
+      {
+        name: "Main line (3...Qa5)",
+        moves:
+          "e4 d5 exd5 {take — the queen must come fetch it} Qxd5 Nc3 {develop with tempo} Qa5 d4 Nf6 Nf3 c6 Bd2 {covers the a5–e1 line — Nd5 tricks appear} Bf5 Bc4 e6 Qe2 {eye e6 and prepare O-O-O} Bb4 O-O-O {castle onto the d-file — that's the whole game}",
+      },
+      {
+        name: "3...Qd6",
+        moves:
+          "e4 d5 exd5 Qxd5 Nc3 Qd6 d4 Nf6 Nf3 a6 g3 {fianchetto — the g2 bishop owns the squares the queen left} b5 Bg2 Bb7 O-O e6 Bf4 {tempo on the queen — again} Qb6 a4 {pry open the queenside — ...b5 overreached}",
+      },
+      {
+        name: "2...Nf6",
+        moves:
+          "e4 d5 exd5 Nf6 d4 {hold the pawn for now — develop while Black regains it} Nxd5 Nf3 g6 Be2 Bg7 O-O O-O c4 {gain time on the knight} Nb6 Nc3 {a big center and extra space — the point of it all}",
+      },
+    ],
+  },
+  {
+    id: "pirc",
+    name: "vs Pirc & Modern",
+    color: "w",
+    description: "1.e4 d6/g6 — classical setup: take the center they gave you.",
+    ideas:
+      "Black hands over the center hoping to bite it back — don't let it start. The classical setup plus a4 and h3 shuts down both of Black's standard plans before move 10.",
+    lines: [
+      {
+        name: "Pirc Classical",
+        moves:
+          "e4 d6 d4 Nf6 Nc3 g6 Nf3 Bg7 Be2 O-O O-O c6 a4 {stop ...b5 before it starts} Nbd7 h3 {and no ...Bg4 either} e5 dxe5 {trade while d6 hangs} dxe5 Bc4 {switch diagonals — f7 and d5 both ache}",
+      },
+      {
+        name: "Modern move order",
+        moves:
+          "e4 g6 d4 Bg7 {the Modern — Black hands over the center on purpose} Nc3 d6 Nf3 Nf6 Be2 O-O O-O c6 a4 Nbd7 h3 e5 dxe5 dxe5 Bc4",
+      },
+      {
+        name: "Philidor structure (...e5)",
+        moves:
+          "e4 d6 d4 Nf6 Nc3 e5 dxe5 dxe5 Qxd8+ {trade into a forever-edge} Kxd8 Bc4 {develop with threats — f7 hangs over the endgame} Be6 Bxe6 fxe6 Nf3 {e5 needs babysitting for the rest of the game}",
+      },
+    ],
+  },
+  {
+    id: "alekhine",
+    name: "vs Alekhine",
+    color: "w",
+    description: "1.e4 Nf6 2.e5 — take the space, decline the overextension.",
+    ideas:
+      "The knight begs you to overextend — don't. The Modern setup takes a healthy center, asks the pieces polite questions, and leaves Black's knight wandering for nothing.",
+    lines: [
+      {
+        name: "Modern main line (4...Bg4)",
+        moves:
+          "e4 Nf6 e5 {accept the invitation — with measure} Nd5 d4 d6 Nf3 {the Modern: solid center, nothing loose} Bg4 Be2 e6 O-O Be7 c4 {put the question} Nb6 Nc3 O-O h3 {ask the bishop too} Bh5 Be3 {develop — exd6 stays in hand}",
+      },
+      {
+        name: "Exchange",
+        moves:
+          "e4 Nf6 e5 Nd5 d4 d6 c4 Nb6 exd6 {simplify — the space stays, the counterplay doesn't} cxd6 Nc3 g6 Be3 Bg7 Rc1 {off the long diagonal before it opens} O-O b3 {solid — the extra space plays itself}",
+      },
+    ],
+  },
   // ── Black ────────────────────────────────────────────────────────────
   {
     id: "caro-black",
@@ -328,7 +466,7 @@ export const OPENINGS: Opening[] = [
       {
         name: "Exchange",
         moves:
-          "e4 c6 d4 d5 exd5 cxd5 Bd3 Nc6 c3 Qc7 {control e5 — take away White’s only active plan} Ne2 Bg4 {develop with a question: f3 weakens, trades help you} f3 Bd7 Bf4 Qd8 {mission accomplished — e5 is stopped and f3 is a hole}",
+          "e4 c6 d4 d5 exd5 cxd5 Bd3 Nc6 c3 Qc7 {control e5 — take away White’s only active plan} Ne2 Bg4 {develop with a question: f3 weakens, trades help you} f3 Bd7 Bf4 e5 {strike back — the queen is covered after dxe5 Nxe5, and f3 is a hole} dxe5 Nxe5",
       },
       {
         name: "Classical: 3.Nc3 dxe4",
@@ -341,9 +479,14 @@ export const OPENINGS: Opening[] = [
           "e4 c6 d4 d5 exd5 cxd5 c4 Nf6 Nc3 e6 {solid — the plan is to blockade the isolated pawn} Nf3 Be7 cxd5 Nxd5 {trade toward the blockade — d5 will be yours} Bd3 Nc6 O-O O-O",
       },
       {
+        name: "Fantasy (3.f3)",
+        moves:
+          "e4 c6 d4 d5 f3 {the Fantasy — a big-center dream} e6 {decline calmly — now f3 only blocks White's own knight} Nc3 Bb4 {pin — e4 needs defending again} e5 c5 {the French recipe — with f3 thrown in for free} a3 Bxc3+ bxc3 Nc6 f4 Qa5 {hit c3 — the pawns can't all be held}",
+      },
+      {
         name: "Two Knights: 3.Nf3",
         moves:
-          "e4 c6 Nc3 d5 Nf3 Bg4 {pin — fight for the central dark squares} h3 Bxf3 {give the bishop before it gets shut out} Qxf3 e6 d4 Nf6 Bd3 dxe4 Nxe4 Qxd4 {take it — the pawn is genuinely free} Bd2 Qd5",
+          "e4 c6 Nc3 d5 Nf3 Bg4 {pin — fight for the central dark squares} h3 Bxf3 {give the bishop before it gets shut out} Qxf3 e6 d4 Nf6 Bd3 dxe4 Nxe4 Qxd4 {take it — the pawn is genuinely free} Bd2 Nbd7 {develop and cover f6 — the extra pawn stays}",
       },
     ],
   },
@@ -370,6 +513,11 @@ export const OPENINGS: Opening[] = [
         name: "3.Nc3 Nf6 4.e3",
         moves:
           "d4 d5 c4 c6 Nc3 Nf6 e3 a6 {useful everywhere: prepares ...b5 for real} Nf3 b5 {grab the space — this is the point of ...a6} b3 Bg4 {develop with a pin while the queenside stays closed} Be2 e6 O-O Nbd7",
+      },
+      {
+        name: "vs London System",
+        moves:
+          "d4 d5 Bf4 c5 {hit d4 — the London bishop left the queenside home alone} e3 Nc6 c3 Qb6 {the sore point: b2} Qb3 c4 {kick — trade queens on your terms} Qxb6 axb6 {the a-file opens — ...b5 and ...b4 roll next}",
       },
     ],
   },
@@ -429,6 +577,11 @@ export const OPENINGS: Opening[] = [
           "e4 c5 Nc3 Nc6 g3 g6 Bg2 Bg7 d3 d6 f4 e6 {blunt the g2 bishop and prepare ...Nge7–d4} Nf3 Nge7 O-O O-O",
       },
       {
+        name: "vs Rossolimo (3.Bb5)",
+        moves:
+          "e4 c5 Nf3 Nc6 Bb5 g6 {stay the course — the fianchetto answers everything} Bxc6 dxc6 {toward the bishop pair — and the c8 bishop breathes} d3 Bg7 h3 Nf6 Nc3 O-O Be3 b6 {cover c5 — ...e5 comes next} Qd2 e5 {the clamp — d4 is never happening}",
+      },
+      {
         name: "vs Alapin (2.c3)",
         moves:
           "e4 c5 c3 Nf6 {hit e4 before c3 pays off} e5 Nd5 d4 cxd4 Nf3 Nc6 cxd4 d6 {chip at the spearhead — e5 can’t hold forever} Bc4 Nb6 Bb5 dxe5 Nxe5 Bd7",
@@ -483,6 +636,46 @@ export const OPENINGS: Opening[] = [
         name: "vs Catalan",
         moves:
           "d4 d5 c4 e6 Nf3 Nf6 g3 Be7 Bg2 O-O O-O dxc4 {grab it — make the g2 bishop prove itself} Qc2 a6 {hold the pawn one more move — ...b5 with tempo} Qxc4 b5 Qc2 Bb7 {mission complete: your bishop matches theirs}",
+      },
+    ],
+  },
+  {
+    id: "english-black",
+    name: "vs English (as Black)",
+    color: "b",
+    description: "1...e5 vs 1.c4 — take the center White declined.",
+    ideas:
+      "White skipped the center fight, so have it yourself: ...e5, ...d5, and a reversed Dragon where you own the space. Clamp b4 with ...a5 and White runs out of plans.",
+    lines: [
+      {
+        name: "Reversed Dragon",
+        moves:
+          "c4 e5 {take the center White declined} Nc3 Nf6 Nf3 Nc6 g3 d5 {the reversed Dragon — space and easy play} cxd5 Nxd5 Bg2 Nb6 {step out of the bishop's stare} O-O Be7 d3 O-O a3 a5 {clamp b4 — White's queenside plan stalls}",
+      },
+      {
+        name: "2.g3 move order",
+        moves:
+          "c4 e5 g3 Nf6 Bg2 d5 {same recipe — strike while the knight is home} cxd5 Nxd5 Nc3 Nb6 Nf3 Nc6 O-O Be7 d3 O-O a3 a5",
+      },
+    ],
+  },
+  {
+    id: "reti-black",
+    name: "vs Réti (as Black)",
+    color: "b",
+    description: "1...d5 vs 1.Nf3 — the Slav wall against flank play.",
+    ideas:
+      "Same house, different door: the c6+d5 wall with the bishop out on f5 handles both the KIA and the real Réti. Solid, familiar, and nothing for White to attack.",
+    lines: [
+      {
+        name: "vs KIA setup (2.g3)",
+        moves:
+          "Nf3 d5 g3 Nf6 Bg2 c6 {the Slav shape — you already know the furniture} O-O Bf5 {the good bishop gets out first, as always} d3 e6 Nbd2 h6 {a flight square before White asks with Nh4} e4 Bh7 {tucked away — and ...dxe4 stays an option every move}",
+      },
+      {
+        name: "Réti proper (2.c4)",
+        moves:
+          "Nf3 d5 c4 c6 {decline — the wall stands} g3 Nf6 Bg2 Bf5 O-O e6 b3 Be7 Bb2 O-O d3 h6 {luft — and g4 never bites}",
       },
     ],
   },

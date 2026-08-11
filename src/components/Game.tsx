@@ -6,6 +6,7 @@ import { buildPositionBook, computeBookState, findTranspositions } from '../book
 import type { GameConfig } from './Setup'
 import {
   ANALYSIS_DEPTH,
+  BOOK_DEVIATION_PCT,
   ENGINE_LEVELS,
   INACCURACY_THRESHOLD_CP,
   OPENING_PLY_LIMIT,
@@ -13,12 +14,15 @@ import {
   QUIET_SPREAD_CP,
 } from '../config'
 import { fireConfetti } from '../confetti'
+import { figurine } from './notation'
 
 type Banner =
   | { kind: 'deviation'; played: string; expected: { san: string; label: string | null; note: string | null }[] }
   | { kind: 'inaccuracy'; played: string; best: string; lossCp: number }
 
-const SELECTED_STYLE: CSSProperties = { background: 'rgba(201, 143, 61, 0.55)' }
+const SELECTED_STYLE: CSSProperties = { background: 'rgba(235, 205, 99, 0.55)' }
+const LIGHT_SQUARE: Record<string, string> = { backgroundColor: '#e3d3ae' }
+const DARK_SQUARE: Record<string, string> = { backgroundColor: '#5f7d54' }
 const DOT_STYLE: CSSProperties = {
   background: 'radial-gradient(circle, rgba(20, 15, 10, 0.28) 25%, transparent 27%)',
 }
@@ -131,7 +135,9 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
     enginePendingRef.current = key
     const id = gameIdRef.current
     let candidates: string[] = []
-    if (botInBookRef.current) {
+    // Even a book-following bot occasionally leaves the line mid-way, so
+    // prepared lines don't always run cleanly to the end.
+    if (botInBookRef.current && Math.random() * 100 >= BOOK_DEVIATION_PCT) {
       if (bookState.entry && bookState.entry.moves.size > 0) {
         candidates = [...bookState.entry.moves.keys()]
       } else if (!bookState.inBook) {
@@ -223,17 +229,21 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
 
   const tryUserMove = useCallback(
     (from: string, to: string): boolean => {
-      if (!userTurn || banner || checking) return false
-      const prevFen = chessRef.current.fen()
-      const prevBook = bookState
+      if (banner || checking) return false
+      const c = chessRef.current
+      if (c.isGameOver() || c.turn() !== config.color) return false
+      const prevFen = c.fen()
+      // Derive book state from the live game, not render state: a stale
+      // closure would otherwise diagnose the move against an old position.
+      const prevBook = computeBookState(book, c.history())
       let move: Move
       try {
-        move = chessRef.current.move({ from, to, promotion: 'q' })
+        move = c.move({ from, to, promotion: 'q' })
       } catch {
         return false
       }
       sync()
-      const nowInBook = computeBookState(book, chessRef.current.history()).entry !== null
+      const nowInBook = computeBookState(book, c.history()).entry !== null
       if (prevBook.inBook && prevBook.entry) {
         // A move that lands in a book position (even of a different line) is
         // never a deviation — that's a transposition, the whole point.
@@ -253,7 +263,7 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
       }
       return true
     },
-    [userTurn, banner, checking, bookState, book, openingDone, sync, runPrinciplesCheck],
+    [banner, checking, book, config.color, openingDone, sync, runPrinciplesCheck],
   )
 
   const showDotsFor = useCallback(
@@ -290,13 +300,18 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
   )
 
   // Dev-only hook so the game can be driven from the console / e2e scripts.
+  // Registered once and routed through a ref so a held reference never goes stale.
+  const tryUserMoveRef = useRef(tryUserMove)
+  useEffect(() => {
+    tryUserMoveRef.current = tryUserMove
+  })
   useEffect(() => {
     if (!import.meta.env.DEV) return
     const w = window as unknown as Record<string, unknown>
     w.__game = {
       san: (san: string) => {
         const m = chessRef.current.moves({ verbose: true }).find((x) => x.san === san)
-        return m ? tryUserMove(m.from, m.to) : false
+        return m ? tryUserMoveRef.current(m.from, m.to) : false
       },
       fen: () => chessRef.current.fen(),
       history: () => chessRef.current.history(),
@@ -304,7 +319,7 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
     return () => {
       delete w.__game
     }
-  }, [tryUserMove])
+  }, [])
 
   function undoBannerMove() {
     chessRef.current.undo()
@@ -340,14 +355,14 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
     if (bookState.inBook && bookState.entry) {
       const entries = [...bookState.entry.moves.entries()]
       const firstNote = entries[0][1].note
-      setHint(`Repertoire: ${entries.map(([san]) => san).join(' or ')}${firstNote ? ` — ${firstNote}` : ''}`)
+      setHint(`Repertoire: ${entries.map(([san]) => figurine(san)).join(' or ')}${firstNote ? ` — ${firstNote}` : ''}`)
     } else if (transpositions.length > 0) {
-      setHint(`Transpose with ${transpositions.map((t) => `${t.san} (${t.label})`).join(' or ')}`)
+      setHint(`Transpose with ${transpositions.map((t) => `${figurine(t.san)} (${t.label})`).join(' or ')}`)
     } else {
       setHint('Thinking…')
       const id = gameIdRef.current
       const analysis = await getAnalysis(chessRef.current.fen())
-      if (id === gameIdRef.current) setHint(`Engine suggests: ${analysis.best.san}`)
+      if (id === gameIdRef.current) setHint(`Engine suggests: ${figurine(analysis.best.san)}`)
     }
   }
 
@@ -454,6 +469,8 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
               onSquareClick={onSquareClick}
               onPieceDragBegin={onPieceDragBegin}
               customSquareStyles={squareStyles}
+              customLightSquareStyle={LIGHT_SQUARE}
+              customDarkSquareStyle={DARK_SQUARE}
             />
           </div>
         </div>
@@ -468,7 +485,7 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
             {transpositions.slice(0, 3).map((t, i) => (
               <span key={t.san}>
                 {i > 0 && ' / '}
-                <strong>{t.san}</strong> → {t.label.split(' — ')[0]}
+                <strong className="san">{figurine(t.san)}</strong> → {t.label.split(' — ')[0]}
               </span>
             ))}
           </div>
@@ -481,7 +498,7 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
               {banner.expected.slice(0, 3).map((e, i) => (
                 <span key={e.san}>
                   {i > 0 && ' or '}
-                  <strong>{e.san}</strong>
+                  <strong className="san">{figurine(e.san)}</strong>
                 </span>
               ))}
               {banner.expected[0]?.note && <span className="muted"> — {banner.expected[0].note}</span>}
@@ -498,7 +515,7 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
         {banner?.kind === 'inaccuracy' && (
           <div className="banner warn">
             <p>
-              Better here: <strong>{banner.best}</strong>{' '}
+              Better here: <strong className="san">{figurine(banner.best)}</strong>{' '}
               <span className="muted">(−{(banner.lossCp / 100).toFixed(1)})</span>
             </p>
             <div className="row">
@@ -534,28 +551,37 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
           <p className="opening-ideas">{infoCard.text}</p>
           {bookState.noteMove && (
             <p className="move-note">
-              <strong>
+              <strong className="san">
                 {Math.floor(bookState.noteMove.ply / 2) + 1}
-                {bookState.noteMove.ply % 2 === 0 ? '.' : '…'} {bookState.noteMove.san}
+                {bookState.noteMove.ply % 2 === 0 ? '.' : '…'} {figurine(bookState.noteMove.san)}
               </strong>{' '}
               — {bookState.noteMove.note}
             </p>
           )}
         </div>
 
-        <div className="panel moves">
-          {movePairs.length === 0 && <span className="muted">{userTurn ? 'Your move.' : 'Engine is thinking…'}</span>}
-          <table>
-            <tbody>
-              {movePairs.map((p) => (
-                <tr key={p.num}>
-                  <td className="muted">{p.num}.</td>
-                  <td>{p.white}</td>
-                  <td>{p.black ?? ''}</td>
+        <div className="score-sheet">
+          {movePairs.length === 0 && <span className="empty">{userTurn ? 'Your move.' : 'Engine is thinking…'}</span>}
+          {movePairs.length > 0 && (
+            <table>
+              <thead>
+                <tr>
+                  <th className="mv-num" aria-label="Move number" />
+                  <th>White</th>
+                  <th>Black</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {movePairs.map((p) => (
+                  <tr key={p.num}>
+                    <td className="mv-num">{p.num}</td>
+                    <td>{figurine(p.white)}</td>
+                    <td>{p.black ? figurine(p.black) : ''}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
 
         <div className="panel row">
@@ -566,7 +592,7 @@ export function Game({ config, onExit }: { config: GameConfig; onExit: () => voi
             Undo
           </button>
           <button onClick={newGame}>New game</button>
-          <button onClick={onExit}>Settings</button>
+          <button onClick={onExit}>Setup</button>
         </div>
       </div>
     </div>

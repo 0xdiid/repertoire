@@ -12,6 +12,12 @@ A chess opening trainer built around a simple idea: **you don't play one opening
 - **Out of book:** when the opponent leaves your prepared lines, the trainer falls back to *opening principles* — Stockfish checks each of your moves during the opening phase (first 12 moves) and flags anything that loses ~0.7 pawns or more, again with the option to undo.
 - **Celebration:** confetti when you play a prepared line all the way to its end, or when you survive out-of-book long enough that the position settles (the engine's top moves are all within ~0.35 pawns of each other — meaning there's no critical move left to find). After that: free play, no nagging.
 
+## Endgame rush
+
+The inverse mode, selectable from the setup screen: instead of starting games, you finish them — Russian-school style, working backwards from the simplest won positions. You get a winning position against Stockfish's best defense, and **only checkmate advances you**. Stalemate, any draw, getting mated, or letting the win slip (the engine checks your eval after every move) ends the run. No timer; best streak is saved.
+
+The ladder: five bare-king stages (queen & rook → two rooks → queen → rook → king & pawn), then defended endings from the fifth mate on (queen vs pawn → rook vs pawn → two pawns vs one → rook & pawn vs rook → queen vs rook, then random defended stages forever). Positions are randomly generated and engine-verified as winning before being served — essential for the defended stages, where many random positions are drawn.
+
 ## Running
 
 ```sh

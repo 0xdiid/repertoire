@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { OPENINGS, type Opening } from '../book/openings'
 import { computeCoverage } from '../book/coverage'
 import { ENGINE_LEVELS } from '../config'
+import { loadSetup, saveSetup, type SavedSetup } from './setupStorage'
 
 export interface GameConfig {
   color: 'w' | 'b'
@@ -11,47 +12,11 @@ export interface GameConfig {
   bookAdherencePct: number
 }
 
-const STORAGE_KEY = 'repertoire-setup-v1'
+const STEPS = ['Color', 'Repertoire', 'Coverage', 'Opponent'] as const
 
-interface SavedSetup {
-  color: 'w' | 'b'
-  levelIdx: number
-  adherence: number
-  selectedByColor: { w: string[]; b: string[] }
-}
-
-function allIds(color: 'w' | 'b'): string[] {
-  return OPENINGS.filter((o) => o.color === color).map((o) => o.id)
-}
-
-function loadSetup(): SavedSetup {
-  const fallback: SavedSetup = {
-    color: 'w',
-    levelIdx: 2,
-    adherence: 75,
-    selectedByColor: { w: allIds('w'), b: allIds('b') },
-  }
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return fallback
-    const saved = JSON.parse(raw) as Partial<SavedSetup>
-    const valid = new Set(OPENINGS.map((o) => o.id))
-    return {
-      color: saved.color === 'b' ? 'b' : 'w',
-      levelIdx: Math.min(Math.max(saved.levelIdx ?? 2, 0), ENGINE_LEVELS.length - 1),
-      adherence: Math.min(Math.max(saved.adherence ?? 75, 0), 100),
-      selectedByColor: {
-        w: (saved.selectedByColor?.w ?? allIds('w')).filter((id) => valid.has(id)),
-        b: (saved.selectedByColor?.b ?? allIds('b')).filter((id) => valid.has(id)),
-      },
-    }
-  } catch {
-    return fallback
-  }
-}
-
-export function Setup({ onStart }: { onStart: (config: GameConfig) => void }) {
+export function Setup({ onStart, onBack }: { onStart: (config: GameConfig) => void; onBack: () => void }) {
   const [initial] = useState(loadSetup)
+  const [step, setStep] = useState(0)
   const [color, setColor] = useState<'w' | 'b'>(initial.color)
   const [levelIdx, setLevelIdx] = useState(initial.levelIdx)
   const [adherence, setAdherence] = useState(initial.adherence)
@@ -69,11 +34,7 @@ export function Setup({ onStart }: { onStart: (config: GameConfig) => void }) {
       adherence,
       selectedByColor: { w: [...selectedByColor.w], b: [...selectedByColor.b] },
     }
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(saved))
-    } catch {
-      // Storage unavailable (private mode etc.) — selections just won't stick.
-    }
+    saveSetup(saved)
   }, [color, levelIdx, adherence, selectedByColor])
 
   const available = useMemo(() => OPENINGS.filter((o) => o.color === color), [color])
@@ -108,129 +69,181 @@ export function Setup({ onStart }: { onStart: (config: GameConfig) => void }) {
     })
   }
 
+  const lastStep = step === STEPS.length - 1
+
   return (
     <div className="setup">
-      <h1>Repertoire</h1>
-      <p className="tagline">
-        Pick the openings you're training. In known lines you'll be corrected against your repertoire; anywhere else,
-        Stockfish checks you against opening principles.
-      </p>
+      <div className="screen-head">
+        <button className="back" onClick={onBack} aria-label="Back to home">
+          ←
+        </button>
+        <h1 className="screen-title">Openings</h1>
+      </div>
 
-      <section>
-        <h2>Play as</h2>
-        <div className="row">
-          <button className={color === 'w' ? 'choice active' : 'choice'} onClick={() => pickColor('w')}>
-            White
+      <nav className="wizard-steps" aria-label="Setup steps">
+        {STEPS.map((name, i) => (
+          <button
+            key={name}
+            className={i === step ? 'wizard-step current' : i < step ? 'wizard-step done' : 'wizard-step'}
+            onClick={() => i < step && setStep(i)}
+            disabled={i > step}
+            aria-current={i === step ? 'step' : undefined}
+          >
+            <span className="wizard-step-num">{i + 1}</span> {name}
           </button>
-          <button className={color === 'b' ? 'choice active' : 'choice'} onClick={() => pickColor('b')}>
-            Black
-          </button>
-        </div>
-      </section>
+        ))}
+      </nav>
 
-      <section>
-        <h2>
-          Repertoire <span className="count">({chosen.length} of {available.length} selected)</span>
-        </h2>
-        <div className="row search-row">
-          <input
-            type="search"
-            className="search"
-            placeholder="Search openings… (e.g. gambit, sicilian, london)"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          <button onClick={() => setSelected(() => new Set(available.map((o) => o.id)))}>All</button>
-          <button onClick={() => setSelected(() => new Set<string>())}>None</button>
-        </div>
-        <div className="opening-grid">
-          {visible.map((o) => (
-            <label key={o.id} className={selected.has(o.id) ? 'opening-card active' : 'opening-card'}>
-              <input type="checkbox" checked={selected.has(o.id)} onChange={() => toggle(o.id)} />
-              <span className="opening-name">{o.name}</span>
-              <span className="opening-desc">{o.description}</span>
-              <span className="opening-lines">{o.lines.length} lines</span>
-            </label>
-          ))}
-          {visible.length === 0 && <p className="muted">No openings match "{query}".</p>}
-        </div>
-      </section>
+      {step === 0 && (
+        <section>
+          <p className="hint-text">Which side are you training?</p>
+          <div className="color-cards">
+            <button className={color === 'w' ? 'color-card active' : 'color-card'} onClick={() => pickColor('w')}>
+              <span className="glyph">♔</span>
+              White
+            </button>
+            <button className={color === 'b' ? 'color-card active' : 'color-card'} onClick={() => pickColor('b')}>
+              <span className="glyph">♚</span>
+              Black
+            </button>
+          </div>
+        </section>
+      )}
 
-      <section>
-        <h2>Coverage</h2>
-        {coverage.length === 0 ? (
+      {step === 1 && (
+        <section>
           <p className="hint-text">
-            No book selected — every game is pure <strong>opening principles</strong>.
+            Pick the openings to train — {chosen.length} of {available.length} selected. Anything uncovered falls back
+            to opening principles.
           </p>
-        ) : (
-          coverage.map((g) => (
-            <div key={g.key} className="coverage-group">
-              <div className="coverage-head">
-                <span>{g.label}</span>
-                <span>
-                  ~<strong>{g.coveredPct}%</strong> covered
-                </span>
-              </div>
-              <div className="coverage-bar">
-                <div className="coverage-fill" style={{ width: `${g.coveredPct}%` }} />
-              </div>
-              {g.uncovered.length > 0 && (
-                <p className="hint-text">
-                  Falls back to principles:{' '}
-                  {g.uncovered.map((e, i) => (
-                    <span key={e.san}>
-                      {i > 0 && ', '}
-                      {e.name} ({e.pct}%)
+          <div className="row search-row">
+            <input
+              type="search"
+              className="search"
+              placeholder="Search openings… (e.g. gambit, sicilian, london)"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <button onClick={() => setSelected(() => new Set(available.map((o) => o.id)))}>All</button>
+            <button onClick={() => setSelected(() => new Set<string>())}>None</button>
+          </div>
+          <div className="opening-grid">
+            {visible.map((o) => (
+              <label key={o.id} className={selected.has(o.id) ? 'opening-card active' : 'opening-card'}>
+                <input type="checkbox" checked={selected.has(o.id)} onChange={() => toggle(o.id)} />
+                <span className="opening-name">{o.name}</span>
+                <span className="opening-desc">{o.description}</span>
+                <span className="opening-lines">{o.lines.length} lines</span>
+              </label>
+            ))}
+            {visible.length === 0 && <p className="muted">No openings match "{query}".</p>}
+          </div>
+        </section>
+      )}
+
+      {step === 2 && (
+        <section>
+          {coverage.length === 0 ? (
+            <p className="hint-text">
+              No book selected — every game is pure <strong>opening principles</strong>.
+            </p>
+          ) : (
+            <>
+              <p className="hint-text">How much of what opponents actually play your selection answers.</p>
+              {coverage.map((g) => (
+                <div key={g.key} className="coverage-group">
+                  <div className="coverage-head">
+                    <span>{g.label}</span>
+                    <span className="pct">
+                      ~<strong>{g.coveredPct}%</strong> covered
                     </span>
-                  ))}
-                  .
-                </p>
-              )}
+                  </div>
+                  <div className="coverage-bar">
+                    <div className="coverage-fill" style={{ width: `${g.coveredPct}%` }} />
+                  </div>
+                  {g.uncovered.length > 0 && (
+                    <p className="hint-text">
+                      Falls back to principles:{' '}
+                      {g.uncovered.map((e, i) => (
+                        <span key={e.san}>
+                          {i > 0 && ', '}
+                          {e.name} ({e.pct}%)
+                        </span>
+                      ))}
+                      .
+                    </p>
+                  )}
+                </div>
+              ))}
+            </>
+          )}
+        </section>
+      )}
+
+      {step === 3 && (
+        <>
+          <section>
+            <h2>Variety</h2>
+            <div className="row">
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={adherence}
+                onChange={(e) => setAdherence(Number(e.target.value))}
+              />
+              <span className="level-label">
+                {adherence === 100
+                  ? 'Always in your book'
+                  : adherence === 0
+                    ? 'Plays anything'
+                    : `${adherence}% of games in book`}
+              </span>
             </div>
-          ))
+            <p className="hint-text">
+              How often the bot sticks to lines you've prepared (decided once per game). Even then it sometimes leaves
+              the line mid-way. Lower this to practice the <strong>opening principles</strong> fallback more.
+            </p>
+          </section>
+
+          <section>
+            <h2>Strength</h2>
+            <div className="row">
+              <input
+                type="range"
+                min={0}
+                max={ENGINE_LEVELS.length - 1}
+                value={levelIdx}
+                onChange={(e) => setLevelIdx(Number(e.target.value))}
+              />
+              <span className="level-label">
+                {ENGINE_LEVELS[levelIdx].avatar} {ENGINE_LEVELS[levelIdx].name} ({ENGINE_LEVELS[levelIdx].rating})
+              </span>
+            </div>
+          </section>
+        </>
+      )}
+
+      <div className="wizard-nav">
+        {step > 0 ? (
+          <button onClick={() => setStep(step - 1)}>Back</button>
+        ) : (
+          <span />
         )}
-      </section>
-
-      <section>
-        <h2>Opponent variety</h2>
-        <div className="row">
-          <input type="range" min={0} max={100} step={5} value={adherence} onChange={(e) => setAdherence(Number(e.target.value))} />
-          <span className="level-label">
-            {adherence === 100
-              ? 'Always in your book'
-              : adherence === 0
-                ? 'Plays anything'
-                : `${adherence}% of games in book`}
-          </span>
-        </div>
-        <p className="hint-text">
-          How often the bot sticks to lines you've prepared (decided once per game). Lower this to practice the{' '}
-          <strong>opening principles</strong> fallback more.
-        </p>
-      </section>
-
-      <section>
-        <h2>Opponent strength</h2>
-        <div className="row">
-          <input
-            type="range"
-            min={0}
-            max={ENGINE_LEVELS.length - 1}
-            value={levelIdx}
-            onChange={(e) => setLevelIdx(Number(e.target.value))}
-          />
-          <span className="level-label">
-            {ENGINE_LEVELS[levelIdx].avatar} {ENGINE_LEVELS[levelIdx].name} ({ENGINE_LEVELS[levelIdx].rating})
-          </span>
-        </div>
-      </section>
-
-      <button
-        className="primary"
-        onClick={() => onStart({ color, openings: chosen, levelIdx, bookAdherencePct: adherence })}
-      >
-        Start training {chosen.length === 0 ? '(opening principles only)' : `(${chosen.length} openings)`}
-      </button>
+        {lastStep ? (
+          <button
+            className="primary"
+            onClick={() => onStart({ color, openings: chosen, levelIdx, bookAdherencePct: adherence })}
+          >
+            Start training {chosen.length === 0 ? '(principles only)' : `(${chosen.length} openings)`}
+          </button>
+        ) : (
+          <button className="primary" onClick={() => setStep(step + 1)}>
+            Next
+          </button>
+        )}
+      </div>
     </div>
   )
 }

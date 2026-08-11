@@ -1,10 +1,10 @@
 const COLORS = [
-  "#c98f3d",
-  "#7fa650",
-  "#5b7f9e",
-  "#ece5db",
-  "#c75c4a",
-  "#9b6fb0",
+  "#e6d9b8",
+  "#9fbe77",
+  "#b6473b",
+  "#f3ead2",
+  "#5f7d54",
+  "#e3d3ae",
 ];
 
 /** Dependency-free confetti burst: falling CSS-animated particles. */
