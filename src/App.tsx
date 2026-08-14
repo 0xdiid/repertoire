@@ -4,6 +4,7 @@ import { Setup, type GameConfig } from './components/Setup'
 import { EndgameSetup } from './components/EndgameSetup'
 import { Game } from './components/Game'
 import { EndgameGame } from './components/EndgameGame'
+import { CountingGame } from './components/CountingGame'
 import './App.css'
 
 type Screen =
@@ -12,6 +13,7 @@ type Screen =
   | { kind: 'endgames-setup' }
   | { kind: 'openings-game'; config: GameConfig }
   | { kind: 'endgames-game' }
+  | { kind: 'counting-game' }
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>({ kind: 'home' })
@@ -22,6 +24,7 @@ export default function App() {
         <Home
           onOpenings={() => setScreen({ kind: 'openings-setup' })}
           onEndgames={() => setScreen({ kind: 'endgames-setup' })}
+          onCounting={() => setScreen({ kind: 'counting-game' })}
         />
       )
     case 'openings-setup':
@@ -40,6 +43,8 @@ export default function App() {
       )
     case 'endgames-game':
       return <EndgameGame onExit={() => setScreen({ kind: 'endgames-setup' })} />
+    case 'counting-game':
+      return <CountingGame onExit={() => setScreen({ kind: 'home' })} />
     case 'openings-game': {
       const { config } = screen
       return (

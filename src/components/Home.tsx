@@ -2,7 +2,15 @@ import { ENGINE_LEVELS } from '../config'
 import { loadBestStreak } from '../endgames/streak'
 import { loadSetup } from './setupStorage'
 
-export function Home({ onOpenings, onEndgames }: { onOpenings: () => void; onEndgames: () => void }) {
+export function Home({
+  onOpenings,
+  onEndgames,
+  onCounting,
+}: {
+  onOpenings: () => void
+  onEndgames: () => void
+  onCounting: () => void
+}) {
   const saved = loadSetup()
   const count = saved.selectedByColor[saved.color].length
   const level = ENGINE_LEVELS[saved.levelIdx]
@@ -33,6 +41,15 @@ export function Home({ onOpenings, onEndgames }: { onOpenings: () => void; onEnd
           Winning positions against best defense, easiest first. Only checkmate advances you.
         </span>
         <span className="mode-card-meta">{best > 0 ? `best run ${best} mate${best === 1 ? '' : 's'}` : 'no runs yet'}</span>
+      </button>
+
+      <button className="mode-card" onClick={onCounting}>
+        <span className="mode-card-title">Counting problems</span>
+        <span className="mode-card-desc">
+          Middlegame positions: find every undefended piece, then the squares each side outnumbers. Pins are
+          counted — a knight shielding its queen defends nothing.
+        </span>
+        <span className="mode-card-meta">3 rounds per position · explore mode</span>
       </button>
     </div>
   )

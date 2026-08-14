@@ -756,6 +756,46 @@ input[type='range'] {
   border-right: 1px solid var(--scarlet);
 }
 
+/* ---------------- Counting ---------------- */
+
+.legend {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.legend-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.84rem;
+  color: var(--buff-dim);
+}
+
+.swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.swatch-hanging {
+  background: rgba(255, 45, 85, 0.85);
+}
+
+.swatch-outnumbered {
+  background: rgba(255, 149, 0, 0.85);
+}
+
+.swatch-loose {
+  background: rgba(255, 214, 10, 0.85);
+}
+
+.swatch-pinned {
+  background: none;
+  border: 3px solid #c65df5;
+}
+
 /* ---------------- Confetti ---------------- */
 
 .confetti {
