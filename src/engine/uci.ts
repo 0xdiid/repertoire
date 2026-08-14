@@ -26,6 +26,7 @@ export class UciEngine {
   private queue: Promise<unknown> = Promise.resolve();
   private listener: ((line: string) => void) | null = null;
   private ready: Promise<void>;
+  private multipv = 1;
 
   constructor() {
     this.worker = new Worker("/stockfish/stockfish-18-lite-single.js");
@@ -94,6 +95,10 @@ export class UciEngine {
     multipv: number,
   ): Promise<Analysis> {
     await this.ready;
+    if (multipv !== this.multipv) {
+      this.multipv = multipv;
+      await this.setOptions({ MultiPV: multipv });
+    }
     const lines = new Map<number, EvalLine>();
     await this.command(
       `position fen ${fen}\ngo depth ${depth}`,
@@ -115,7 +120,6 @@ export class UciEngine {
       .map(([, v]) => v);
     if (sorted.length === 0)
       throw new Error(`Analysis produced no lines for ${fen}`);
-    void multipv;
     return { best: sorted[0], lines: sorted };
   }
 

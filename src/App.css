@@ -796,6 +796,77 @@ input[type='range'] {
   border: 3px solid #c65df5;
 }
 
+/* ---------------- Analysis board ---------------- */
+
+.engine-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+}
+
+button.engine-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  width: 100%;
+  background: var(--felt-700);
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  text-align: left;
+  padding: 0.4rem 0.7rem;
+}
+
+.engine-line-rank {
+  font-weight: 700;
+}
+
+.engine-line-score {
+  margin-left: auto;
+  color: var(--buff-dim);
+}
+
+button.chip-btn {
+  padding: 0.25rem 0.65rem;
+  font-size: 0.8rem;
+  border-radius: 999px;
+}
+
+button.chip-btn.active {
+  background: var(--buff);
+  color: var(--ink);
+  border-color: var(--buff);
+  font-weight: 600;
+}
+
+.palette-bar {
+  margin-top: 0.6rem;
+}
+
+.palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+button.piece-btn {
+  font-size: 1.5rem;
+  line-height: 1;
+  padding: 0.35rem 0.5rem;
+  min-width: 2.4rem;
+}
+
+button.piece-btn.active {
+  background: var(--buff);
+  color: var(--ink);
+  border-color: var(--buff);
+}
+
+.panel .fen-row {
+  margin-top: 0.5rem;
+  flex-wrap: nowrap;
+}
+
 /* ---------------- Confetti ---------------- */
 
 .confetti {

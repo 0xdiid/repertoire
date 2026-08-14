@@ -6,10 +6,12 @@ export function Home({
   onOpenings,
   onEndgames,
   onCounting,
+  onAnalysis,
 }: {
   onOpenings: () => void
   onEndgames: () => void
   onCounting: () => void
+  onAnalysis: () => void
 }) {
   const saved = loadSetup()
   const count = saved.selectedByColor[saved.color].length
@@ -50,6 +52,15 @@ export function Home({
           counted — a knight shielding its queen defends nothing.
         </span>
         <span className="mode-card-meta">3 rounds per position · explore mode</span>
+      </button>
+
+      <button className="mode-card" onClick={onAnalysis}>
+        <span className="mode-card-title">Analysis board</span>
+        <span className="mode-card-desc">
+          Free board with eval bar, top three engine moves, and the counting overlay. Set up any position;
+          optionally let a bot play one side.
+        </span>
+        <span className="mode-card-meta">eval · top 3 lines · overlay · board editor</span>
       </button>
     </div>
   )

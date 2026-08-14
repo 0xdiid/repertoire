@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Chess, type Square } from 'chess.js'
 import { Chessboard } from 'react-chessboard'
-import { analyzeCounting, type SquareCount } from '../counting/analysis'
+import { analyzeCounting } from '../counting/analysis'
+import { overlayStyles } from '../counting/overlay'
 import { generateCountingPosition, type CountingPosition } from '../counting/positions'
 import { fireConfetti } from '../confetti'
+import { OverlayLegend, SquareDetail } from './CountingPanels'
 
 const LIGHT_SQUARE: Record<string, string> = { backgroundColor: '#e3d3ae' }
 const DARK_SQUARE: Record<string, string> = { backgroundColor: '#5f7d54' }
@@ -20,14 +22,6 @@ const MARK_STYLE: CSSProperties = { boxShadow: 'inset 0 0 0 4px #2ec9f2' }
 const CORRECT_STYLE: CSSProperties = { backgroundColor: 'rgba(66, 219, 99, 0.6)' }
 const MISSED_STYLE: CSSProperties = { backgroundColor: 'rgba(255, 69, 58, 0.62)' }
 const WRONG_STYLE: CSSProperties = { backgroundColor: 'rgba(255, 159, 10, 0.65)' }
-
-/* Explore color coding — bright spectrum. */
-const HANGING_STYLE: CSSProperties = { backgroundColor: 'rgba(255, 45, 85, 0.62)' }
-const OUTNUMBERED_STYLE: CSSProperties = { backgroundColor: 'rgba(255, 149, 0, 0.62)' }
-const LOOSE_STYLE: CSSProperties = { backgroundColor: 'rgba(255, 214, 10, 0.55)' }
-const PIN_RING = 'inset 0 0 0 4px #c65df5'
-
-const GLYPH: Record<string, string> = { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚' }
 
 type QuizPhase = 'weak' | 'strongW' | 'strongB'
 
@@ -60,10 +54,6 @@ interface PhaseResult {
   found: number
   total: number
   wrong: number
-}
-
-function pieceLabel(c: SquareCount): string {
-  return `${GLYPH[c.piece]}${c.square}`
 }
 
 export function CountingGame({ onExit }: { onExit: () => void }) {
@@ -219,19 +209,7 @@ export function CountingGame({ onExit }: { onExit: () => void }) {
       }
       return styles
     }
-    for (const c of analysis.counts.values()) {
-      const s: CSSProperties = {}
-      if (c.piece !== 'k') {
-        const a = c.attackers.length
-        const d = c.defenders.length
-        if (d === 0 && a > 0) Object.assign(s, HANGING_STYLE)
-        else if (a > d) Object.assign(s, OUTNUMBERED_STYLE)
-        else if (d === 0) Object.assign(s, LOOSE_STYLE)
-      }
-      if (c.pin) s.boxShadow = PIN_RING
-      if (Object.keys(s).length > 0) styles[c.square] = s
-    }
-    Object.assign(styles, moveDots)
+    Object.assign(styles, overlayStyles(analysis), moveDots)
     if (selectedSquare) styles[selectedSquare] = { ...styles[selectedSquare], ...SELECTED_STYLE }
     return styles
   }, [mode, graded, marks, analysis, moveDots, selectedSquare])
@@ -326,58 +304,11 @@ export function CountingGame({ onExit }: { onExit: () => void }) {
 
         {mode === 'explore' && (
           <div className="panel">
-            <div className="legend">
-              <div className="legend-row">
-                <span className="swatch swatch-hanging" /> hanging — attacked, no defenders
-              </div>
-              <div className="legend-row">
-                <span className="swatch swatch-outnumbered" /> outnumbered — more attackers than defenders
-              </div>
-              <div className="legend-row">
-                <span className="swatch swatch-loose" /> loose — no defenders, not attacked
-              </div>
-              <div className="legend-row">
-                <span className="swatch swatch-pinned" /> pinned
-              </div>
-            </div>
+            <OverlayLegend />
           </div>
         )}
 
-        {detail && (
-          <div className="panel">
-            <div className="panel-row">
-              <span className="label">Piece</span>
-              <span className="san">
-                {pieceLabel(detail)} ({detail.color === 'w' ? 'white' : 'black'})
-              </span>
-            </div>
-            <div className="panel-row">
-              <span className="label">Attackers</span>
-              <span className="san">
-                {detail.attackers.length > 0
-                  ? detail.attackers.map((sq) => pieceLabel(analysis.counts.get(sq)!)).join(' ')
-                  : '—'}
-              </span>
-            </div>
-            <div className="panel-row">
-              <span className="label">Defenders</span>
-              <span className="san">
-                {detail.defenders.length > 0
-                  ? detail.defenders.map((sq) => pieceLabel(analysis.counts.get(sq)!)).join(' ')
-                  : '—'}
-              </span>
-            </div>
-            {detail.pin && (
-              <div className="panel-row">
-                <span className="label">Pin</span>
-                <span className="san">
-                  by {pieceLabel(analysis.counts.get(detail.pin.by)!)} · shields{' '}
-                  {pieceLabel(analysis.counts.get(detail.pin.shields)!)}
-                </span>
-              </div>
-            )}
-          </div>
-        )}
+        {detail && <SquareDetail detail={detail} analysis={analysis} />}
 
         {results.length > 0 && (
           <div className="score-sheet">
