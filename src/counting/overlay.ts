@@ -15,8 +15,9 @@ export const PIN_RING = "inset 0 0 0 4px #c65df5";
 
 /**
  * Square styles for the counting overlay: red = hanging (attacked, no
- * defenders), orange = outnumbered (more attackers than defenders),
- * yellow = loose (no defenders, unattacked), violet ring = pinned.
+ * defenders), orange = winnable (the full capture sequence nets material
+ * for the attacker, by static exchange evaluation), yellow = loose (no
+ * defenders, unattacked), violet ring = pinned.
  */
 export function overlayStyles(
   analysis: CountingAnalysis,
@@ -28,7 +29,8 @@ export function overlayStyles(
       const a = c.attackers.length;
       const d = c.defenders.length;
       if (d === 0 && a > 0) Object.assign(s, HANGING_STYLE);
-      else if (a > d) Object.assign(s, OUTNUMBERED_STYLE);
+      else if (c.see !== undefined && c.see > 0)
+        Object.assign(s, OUTNUMBERED_STYLE);
       else if (d === 0) Object.assign(s, LOOSE_STYLE);
     }
     if (c.pin) s.boxShadow = PIN_RING;

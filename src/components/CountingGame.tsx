@@ -34,12 +34,12 @@ const PHASES: { key: QuizPhase; title: string; prompt: string }[] = [
   {
     key: 'strongW',
     title: 'Strong for White',
-    prompt: 'Mark every black piece with more white attackers than black defenders.',
+    prompt: 'Mark every black piece White wins material by capturing — count the whole trade sequence.',
   },
   {
     key: 'strongB',
     title: 'Strong for Black',
-    prompt: 'Mark every white piece with more black attackers than white defenders.',
+    prompt: 'Mark every white piece Black wins material by capturing — count the whole trade sequence.',
   },
 ]
 

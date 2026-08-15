@@ -37,6 +37,12 @@ export interface SquareCount {
   /** Friendly pieces defending this square, pin-discounted. */
   defenders: Square[];
   pin: Pin | null;
+  /**
+   * Static exchange evaluation: net material (pawn units) for the enemy if
+   * it starts capturing here and both sides trade optimally. Negative means
+   * the capture loses material; undefined when nothing attacks the piece.
+   */
+  see?: number;
 }
 
 export interface CountingAnalysis {
@@ -44,7 +50,7 @@ export interface CountingAnalysis {
   counts: Map<Square, SquareCount>;
   /** Occupied squares (either color, kings excluded) with zero defenders. */
   weak: Square[];
-  /** strong.w = black-held squares where White out-counts the defense; strong.b mirrors. */
+  /** strong.w = black-held squares where White wins material by capturing (SEE > 0); strong.b mirrors. */
   strong: { w: Square[]; b: Square[] };
 }
 
@@ -117,6 +123,98 @@ function alongPin(pin: Pin, from: Square, to: Square): boolean {
   return (tf - ff) * pin.dir[1] === (tr - fr) * pin.dir[0];
 }
 
+/** Finite king value for exchange arithmetic; the legality rule below keeps it out of any real sum. */
+const SEE_KING_VALUE = 200;
+
+function pieceValue(type: PieceSymbol): number {
+  return type === "k" ? SEE_KING_VALUE : PIECE_VALUE[type];
+}
+
+interface Capturer {
+  sq: Square;
+  type: PieceSymbol;
+}
+
+/**
+ * Static exchange evaluation for capturing the piece on `target`.
+ * Simulates both sides trading with their least valuable piece first,
+ * revealing x-ray attackers (batteries) as front pieces vacate, and never
+ * letting a king recapture while the other side still has attackers.
+ * Returns net material for the capturing side; negative = losing capture.
+ */
+function seeCapture(
+  chess: Chess,
+  pins: Map<Square, Pin>,
+  target: Square,
+  available: { w: Capturer[]; b: Capturer[] },
+): number | undefined {
+  const victim = chess.get(target)!;
+  const side: Color = victim.color === "w" ? "b" : "w";
+  if (available[side].length === 0) return undefined;
+
+  const lists = { w: [...available.w], b: [...available.b] };
+  const removed = new Set<Square>();
+
+  // After the piece on `vacated` leaves the line to `target`, the first
+  // piece now seeing the target along that ray may join the exchange.
+  const reveal = (vacated: Square) => {
+    const [tf, tr] = coord(target);
+    const [vf, vr] = coord(vacated);
+    const df = Math.sign(vf - tf);
+    const dr = Math.sign(vr - tr);
+    const straight = tf === vf || tr === vr;
+    const diagonal = Math.abs(vf - tf) === Math.abs(vr - tr);
+    if ((df === 0 && dr === 0) || (!straight && !diagonal)) return;
+    for (
+      let f = tf + df, r = tr + dr;
+      f >= 0 && f < 8 && r >= 0 && r < 8;
+      f += df, r += dr
+    ) {
+      const sq = square(f, r);
+      if (removed.has(sq)) continue;
+      const p = chess.get(sq);
+      if (!p || sq === target) continue;
+      const sliders: PieceSymbol[] = straight ? ["r", "q"] : ["b", "q"];
+      if (
+        sliders.includes(p.type) &&
+        !lists[p.color].some((c) => c.sq === sq)
+      ) {
+        const pin = pins.get(sq);
+        if (!pin || alongPin(pin, sq, target))
+          lists[p.color].push({ sq, type: p.type });
+      }
+      return; // first piece on the ray blocks anything behind it
+    }
+  };
+
+  // gains[i] = value standing on the target when capture i lands.
+  const gains: number[] = [];
+  let onSquare = pieceValue(victim.type);
+  let turn = side;
+  for (;;) {
+    const list = lists[turn];
+    if (list.length === 0) break;
+    list.sort((a, b) => pieceValue(a.type) - pieceValue(b.type));
+    const next = list[0];
+    const other = turn === "w" ? "b" : "w";
+    if (next.type === "k" && lists[other].length > 0) break;
+    gains.push(onSquare);
+    list.shift();
+    removed.add(next.sq);
+    reveal(next.sq);
+    onSquare = pieceValue(next.type);
+    turn = other;
+  }
+
+  // Each side may stop recapturing: fold from the back with that option,
+  // but the initial capture itself is not clamped — a bad first capture
+  // should read as negative, not zero.
+  let running = 0;
+  for (let i = gains.length - 1; i >= 1; i--)
+    running = Math.max(0, gains[i] - running);
+  return gains[0] - running;
+}
+
 export function analyzeCounting(chess: Chess): CountingAnalysis {
   const occupied: Found[] = [];
   for (let f = 0; f < 8; f++) {
@@ -138,15 +236,27 @@ export function analyzeCounting(chess: Chess): CountingAnalysis {
       const pin = pins.get(from);
       return !pin || alongPin(pin, from, o.sq);
     };
+    const attackers = chess
+      .attackers(o.sq, o.color === "w" ? "b" : "w")
+      .filter(counted);
+    const defenders = chess.attackers(o.sq, o.color).filter(counted);
+    const toCapturers = (squares: Square[]): Capturer[] =>
+      squares.map((sq) => ({ sq, type: chess.get(sq)!.type }));
+    const see =
+      o.type === "k"
+        ? undefined
+        : seeCapture(chess, pins, o.sq, {
+            w: toCapturers(o.color === "w" ? defenders : attackers),
+            b: toCapturers(o.color === "b" ? defenders : attackers),
+          });
     counts.set(o.sq, {
       square: o.sq,
       piece: o.type,
       color: o.color,
-      attackers: chess
-        .attackers(o.sq, o.color === "w" ? "b" : "w")
-        .filter(counted),
-      defenders: chess.attackers(o.sq, o.color).filter(counted),
+      attackers,
+      defenders,
       pin: pins.get(o.sq) ?? null,
+      see,
     });
   }
 
@@ -155,7 +265,7 @@ export function analyzeCounting(chess: Chess): CountingAnalysis {
   for (const c of counts.values()) {
     if (c.piece === "k") continue;
     if (c.defenders.length === 0) weak.push(c.square);
-    if (c.attackers.length > c.defenders.length)
+    if (c.see !== undefined && c.see > 0)
       strong[c.color === "b" ? "w" : "b"].push(c.square);
   }
   return { counts, weak, strong };

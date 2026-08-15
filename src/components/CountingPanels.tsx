@@ -13,7 +13,7 @@ export function OverlayLegend() {
         <span className="swatch swatch-hanging" /> hanging — attacked, no defenders
       </div>
       <div className="legend-row">
-        <span className="swatch swatch-outnumbered" /> outnumbered — more attackers than defenders
+        <span className="swatch swatch-outnumbered" /> winnable — trades win material for the attacker
       </div>
       <div className="legend-row">
         <span className="swatch swatch-loose" /> loose — no defenders, not attacked
@@ -50,6 +50,15 @@ export function SquareDetail({ detail, analysis }: { detail: SquareCount; analys
             : '—'}
         </span>
       </div>
+      {detail.see !== undefined && (
+        <div className="panel-row">
+          <span className="label">Exchange</span>
+          <span className="san">
+            {detail.color === 'w' ? 'black' : 'white'} takes: {detail.see > 0 ? '+' : ''}
+            {detail.see}
+          </span>
+        </div>
+      )}
       {detail.pin && (
         <div className="panel-row">
           <span className="label">Pin</span>

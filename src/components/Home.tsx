@@ -48,8 +48,8 @@ export function Home({
       <button className="mode-card" onClick={onCounting}>
         <span className="mode-card-title">Counting problems</span>
         <span className="mode-card-desc">
-          Middlegame positions: find every undefended piece, then the squares each side outnumbers. Pins are
-          counted — a knight shielding its queen defends nothing.
+          Middlegame positions: find every undefended piece, then everything each side wins by trading. Pins
+          are counted — a knight shielding its queen defends nothing.
         </span>
         <span className="mode-card-meta">3 rounds per position · explore mode</span>
       </button>
