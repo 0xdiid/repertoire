@@ -1,5 +1,7 @@
 # Repertoire
 
+**Play it:** https://0xdiid.github.io/repertoire/
+
 A chess opening trainer built around a simple idea: **you don't play one opening, you play a repertoire.** A Scotch Game course teaches you nothing about facing the Sicilian — so here you select the full set of systems you want to play, and train them all at once against Stockfish on a real board.
 
 ## How it works
