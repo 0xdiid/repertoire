@@ -21,6 +21,9 @@ export function OverlayLegend() {
       <div className="legend-row">
         <span className="swatch swatch-pinned" /> pinned
       </div>
+      <div className="legend-row">
+        <span className="swatch swatch-tactic" /> tactic available
+      </div>
     </div>
   )
 }

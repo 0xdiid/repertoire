@@ -1,5 +1,7 @@
 import { ENGINE_LEVELS } from '../config'
 import { loadBestStreak } from '../endgames/streak'
+import { GRIND_START_RATING, PROVISIONAL_GAMES, loadGrind } from '../grind/rating'
+import { CATEGORY_LABEL, GRIND_CATEGORIES } from '../grind/time'
 import { loadSetup } from './setupStorage'
 
 export function Home({
@@ -7,16 +9,27 @@ export function Home({
   onEndgames,
   onCounting,
   onAnalysis,
+  onGrind,
+  onProfile,
 }: {
   onOpenings: () => void
   onEndgames: () => void
   onCounting: () => void
   onAnalysis: () => void
+  onGrind: () => void
+  onProfile: () => void
 }) {
   const saved = loadSetup()
   const count = saved.selectedByColor[saved.color].length
   const level = ENGINE_LEVELS[saved.levelIdx]
   const best = loadBestStreak()
+  const grind = loadGrind()
+  const grindMeta = GRIND_CATEGORIES.map((c) => {
+    const cat = grind.categories[c]
+    if (cat.games.length === 0) return `${CATEGORY_LABEL[c].toLowerCase()} —`
+    return `${CATEGORY_LABEL[c].toLowerCase()} ${cat.rating}${cat.games.length < PROVISIONAL_GAMES ? '?' : ''}`
+  }).join(' · ')
+  const grindPlayed = GRIND_CATEGORIES.some((c) => grind.categories[c].games.length > 0)
 
   return (
     <div className="home">
@@ -24,6 +37,9 @@ export function Home({
         <span className="knight">♞</span>Repertoire
       </h1>
       <p className="tagline">Opening and endgame training against Stockfish.</p>
+      <div className="home-links">
+        <button onClick={onProfile}>Profile</button>
+      </div>
 
       <button className="mode-card" onClick={onOpenings}>
         <span className="mode-card-title">Openings</span>
@@ -43,6 +59,17 @@ export function Home({
           Winning positions against best defense, easiest first. Only checkmate advances you.
         </span>
         <span className="mode-card-meta">{best > 0 ? `best run ${best} mate${best === 1 ? '' : 's'}` : 'no runs yet'}</span>
+      </button>
+
+      <button className="mode-card" onClick={onGrind}>
+        <span className="mode-card-title">The Grind</span>
+        <span className="mode-card-desc">
+          Rated games with a clock against a ladder of bots. Get matched a little above or below your rating and
+          climb toward a real estimated elo — separately for rapid, blitz, and bullet.
+        </span>
+        <span className="mode-card-meta">
+          {grindPlayed ? grindMeta : `unrated · everyone starts at ${GRIND_START_RATING}`}
+        </span>
       </button>
 
       <button className="mode-card" onClick={onCounting}>

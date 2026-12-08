@@ -3,6 +3,7 @@ import { Chess, validateFen, type Color, type PieceSymbol, type Square } from 'c
 import { Chessboard } from 'react-chessboard'
 import { UciEngine, type Analysis, type EvalLine } from '../engine/uci'
 import { analyzeCounting } from '../counting/analysis'
+import { findTactics, type Tactic } from '../counting/tactics'
 import { overlayStyles } from '../counting/overlay'
 import { ENGINE_LEVELS } from '../config'
 import { figurine } from './notation'
@@ -17,6 +18,11 @@ const DOT_STYLE: CSSProperties = {
 const CAPTURE_STYLE: CSSProperties = {
   background: 'radial-gradient(circle, transparent 58%, rgba(20, 15, 10, 0.28) 60%)',
 }
+const TACTIC_RING = 'inset 0 0 0 3px rgba(64, 182, 216, 0.85)'
+const PREVIEW_RING: CSSProperties = { boxShadow: 'inset 0 0 0 4px #40b6d8' }
+const TARGET_RING: CSSProperties = { boxShadow: 'inset 0 0 0 4px rgba(255, 45, 85, 0.95)' }
+const TACTIC_ARROW = '#40b6d8'
+const TARGET_ARROW = '#ff2d55'
 
 /** MultiPV depth for the lines panel — the lite WASM build stays responsive here. */
 const EVAL_DEPTH = 14
@@ -155,6 +161,9 @@ export function AnalysisBoard({ onExit }: { onExit: () => void }) {
   }, [])
 
   const counting = useMemo(() => analyzeCounting(new Chess(fen)), [fen])
+  const tactics = useMemo(() => findTactics(new Chess(fen), counting), [fen, counting])
+  const [preview, setPreview] = useState<Tactic | null>(null)
+  useEffect(() => setPreview(null), [fen])
   const whiteToMove = fen.split(' ')[1] === 'w'
   const level = ENGINE_LEVELS[levelIdx]
 
@@ -359,17 +368,36 @@ export function AnalysisBoard({ onExit }: { onExit: () => void }) {
   const squareStyles = useMemo(() => {
     if (editing) return {}
     const styles: Record<string, CSSProperties> = overlay ? overlayStyles(counting) : {}
+    if (overlay) {
+      const turn = whiteToMove ? 'w' : 'b'
+      for (const t of tactics) {
+        if (t.color !== turn) continue
+        const prior = styles[t.from]?.boxShadow
+        styles[t.from] = { ...styles[t.from], boxShadow: prior ? `${prior}, ${TACTIC_RING}` : TACTIC_RING }
+      }
+    }
     Object.assign(styles, moveDots)
     if (selectedSquare) styles[selectedSquare] = { ...styles[selectedSquare], ...SELECTED_STYLE }
+    if (preview) {
+      styles[preview.from] = { ...styles[preview.from], ...PREVIEW_RING }
+      styles[preview.to] = { ...styles[preview.to], ...PREVIEW_RING }
+      for (const t of preview.targets) styles[t.square] = { ...styles[t.square], ...TARGET_RING }
+    }
     return styles
-  }, [editing, overlay, counting, moveDots, selectedSquare])
+  }, [editing, overlay, counting, tactics, whiteToMove, moveDots, selectedSquare, preview])
 
   const arrows = useMemo(() => {
-    if (editing || engine?.forFen !== fen) return []
+    if (editing) return []
+    if (preview) {
+      const a: [Square, Square, string][] = [[preview.from, preview.to, TACTIC_ARROW]]
+      for (const t of preview.targets) a.push([t.via, t.square, TARGET_ARROW])
+      return a
+    }
+    if (engine?.forFen !== fen) return []
     return engine.lines.map(
       (l, i) => [l.uci.slice(0, 2) as Square, l.uci.slice(2, 4) as Square, ARROW_COLORS[i]] as [Square, Square, string],
     )
-  }, [editing, engine, fen])
+  }, [editing, engine, fen, preview])
 
   const evalDisplay = useMemo(() => {
     const c = new Chess(fen)
@@ -505,6 +533,36 @@ export function AnalysisBoard({ onExit }: { onExit: () => void }) {
                 </button>
               ))}
               {engine?.forFen !== fen && !gameOverText && <p className="opening-ideas">Evaluating…</p>}
+            </div>
+          </div>
+        )}
+
+        {!editing && tactics.length > 0 && (
+          <div className="panel">
+            <div className="opening-info-head">
+              <span className="opening-info-title">Tactics</span>
+              {tactics.length > 6 && <span className="muted">top 6 of {tactics.length}</span>}
+            </div>
+            <div className="engine-lines">
+              {tactics.slice(0, 6).map((t) => (
+                <button
+                  key={`${t.color}-${t.san}`}
+                  className="engine-line"
+                  onMouseEnter={() => setPreview(t)}
+                  onMouseLeave={() => setPreview((p) => (p === t ? null : p))}
+                  onFocus={() => setPreview(t)}
+                  onBlur={() => setPreview((p) => (p === t ? null : p))}
+                  onClick={() => tryMove(t.from, t.to)}
+                >
+                  <span className={`side-dot side-${t.color}`} />
+                  <span className="tactic-kind">{t.kind}</span>
+                  <span className="san">{figurine(t.san)}</span>
+                  <span className="tactic-targets">
+                    {t.targets.map((x) => `${PIECE_CHAR.b[x.piece]}${x.square}`).join(' ')}
+                  </span>
+                  {t.gain > 0 && <span className="engine-line-score">+{t.gain}</span>}
+                </button>
+              ))}
             </div>
           </div>
         )}

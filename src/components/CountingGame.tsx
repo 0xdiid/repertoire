@@ -4,6 +4,7 @@ import { Chessboard } from 'react-chessboard'
 import { analyzeCounting } from '../counting/analysis'
 import { overlayStyles } from '../counting/overlay'
 import { generateCountingPosition, type CountingPosition } from '../counting/positions'
+import { recordCountingBoard } from '../counting/stats'
 import { fireConfetti } from '../confetti'
 import { OverlayLegend, SquareDetail } from './CountingPanels'
 
@@ -124,12 +125,17 @@ export function CountingGame({ onExit }: { onExit: () => void }) {
     const correct = [...marks].filter((sq) => answer.has(sq))
     const wrong = [...marks].filter((sq) => !answer.has(sq))
     const missed = [...answer].filter((sq) => !marks.has(sq))
+    const clean = missed.length === 0 && wrong.length === 0
     setGraded({ correct, missed, wrong })
     setResults((prev) => [
       ...prev,
       { title: phase.title, found: correct.length, total: answer.size, wrong: wrong.length },
     ])
-    if (missed.length === 0 && wrong.length === 0) fireConfetti()
+    if (phaseIdx === PHASES.length - 1) {
+      // Board complete — `results` still holds only the earlier phases here.
+      recordCountingBoard(clean && results.every((r) => r.found === r.total && r.wrong === 0))
+    }
+    if (clean) fireConfetti()
   }
 
   function nextPhase() {

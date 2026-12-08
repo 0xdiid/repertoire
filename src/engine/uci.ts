@@ -29,7 +29,7 @@ export class UciEngine {
   private multipv = 1;
 
   constructor() {
-    this.worker = new Worker("/stockfish/stockfish-18-lite-single.js");
+    this.worker = new Worker(`${import.meta.env.BASE_URL}stockfish/stockfish-18-lite-single.js`);
     this.worker.onmessage = (e: MessageEvent) => {
       const line = typeof e.data === "string" ? e.data : "";
       this.listener?.(line);
